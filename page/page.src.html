@@ -694,9 +694,10 @@ function dailyShow(n, guess) {
   const right = guess === end;
   if (!(n in dlog) && end) { dlog[n] = { guess, right }; try { localStorage.setItem('pf-daily', JSON.stringify(dlog)); } catch (e) {} }
   const word = { settles: 'It settles.', never: 'It never settles.', cant: "Past Forever can't see the end. It doesn't guess, and nor can it prove one." }[end] || 'It stopped: ' + (r.error || 'no answer');
+  $('dout').hidden = false;   // shown first, so screen readers hear the words written into it next
   $('dreveal').textContent = ''; $('dreveal').appendChild(el('strong', '', (!end ? '' : (n in dlog ? dlog[n].right : right) ? 'You called it. ' : 'Not this time. ')));
   $('dreveal').append(word); if (l) $('dreveal').appendChild(el('span', 'sr', ' ' + l.text));   // the wheels beside it are hidden from screen readers
-  $('dwhy').textContent = l && l.why ? l.why : ''; $('dout').hidden = false;
+  $('dwhy').textContent = l && l.why ? l.why : '';
   // the machine beside the card shows the same answer on its wheels and lamps
   // (an ending with no number, like never settles, leaves the wheels blank and lets the lamp say it)
   idleReset(end ? '' : 'It stopped: ' + (r.error || 'no answer')); const wh = l && wheelsFor(l.text); if (wh) $('iwheels').replaceChildren(wh);

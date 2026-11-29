@@ -136,7 +136,7 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
    await q.locator('#dguess button').nth(0).click();await q.waitForTimeout(400);
    checks++;{const r=await q.locator('#dreveal').textContent();const word={settles:'It settles.',never:'It never settles.',cant:"Past Forever can't see the end."}[truth];
      const said=await q.evaluate(()=>Forever.run(dailySrc(dayNo())).lines[0].text);
-     if(!word||!r.includes(word)||!r.includes(said)||!r.startsWith(truth==='settles'?'You called it.':'Not this time.')||(await q.locator('#dguess button.right').count())!==1||!(await q.locator('#dscore').textContent()).startsWith('Right so far: '+(truth==='settles'?1:0)+' of 1 day.')){fails++;console.log('FAIL today reveal',truth,r);}}
+     if(!word||!r.includes(word)||(await q.locator('#dreveal .sr').textContent()).trim()!==said||!r.startsWith(truth==='settles'?'You called it.':'Not this time.')||(await q.locator('#dguess button.right').count())!==1||!(await q.locator('#dscore').textContent()).startsWith('Right so far: '+(truth==='settles'?1:0)+' of 1 day.')){fails++;console.log('FAIL today reveal',truth,r);}}
    await q.click('#dshare');await q.waitForTimeout(200);
    checks++;{const c=await q.evaluate(()=>window.__copied);if(!c||!c.startsWith("Past Forever · Today's loop #")||/settle|see the end|…/.test(c)||!c.endsWith('#today')){fails++;console.log('FAIL share line spoils or is missing',c);}}
    await q.reload();await q.waitForTimeout(400);await q.evaluate(()=>{navigator.clipboard.writeText=async t=>{window.__copied=t;};});
