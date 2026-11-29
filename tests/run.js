@@ -519,6 +519,20 @@ is(out('x = 5\nwhile: x = x × 2'), "stopped: line 2: there's no while here. For
 is(out('x := 3\nshow x'), 'stopped: line 1: use = to set a value, not :=', 'helpful error :=');
 is(out('x = 3 ** 2\nshow x'), 'stopped: line 1: write powers with ^, like 3 ^ 2', 'helpful error **');
 is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod 2", 'helpful error %');
+// #47 regression: a stopped program keeps its answers on stdout and puts the stop reason on stderr
+{
+  const cp = require('child_process'), os = require('os');
+  const prog = path.join(os.tmpdir(), 'past-forever-cli-stop-' + process.pid + '.txt');
+  fs.writeFileSync(prog, 'x = 5\nshow x\nshow y');
+  try {
+    const r = cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'cli.js'), prog], { encoding: 'utf8' });
+    is(r.status, 1, 'cli: a stopped program exits 1');
+    is(r.stdout, '5\n', 'cli: the answered line stays on stdout, the stopped line does not');
+    is(r.stderr, 'stopped: line 3: y has no value yet\n', 'cli: the stop reason goes to stderr');
+  } finally {
+    fs.unlinkSync(prog);
+  }
+}
 
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: ' + n + ' checks');
 process.exit(bad ? 1 : 0);
