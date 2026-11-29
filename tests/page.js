@@ -25,6 +25,7 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
   if(JSON.stringify(vals)!==JSON.stringify(want[name])){fails++;console.log('FAIL',name,vals);}
   // the lamps light for the endings the answers show, and an endless answer sits on one wheel per digit
   if(name==='Own square'){checks++;const on=await p.locator('#alamps .lamp.on').allTextContents();const wh=await p.locator('#out .val').first().locator('.w').count();if(JSON.stringify(on)!=='["Settles"]'||wh!==12){fails++;console.log('FAIL lamps and wheels',on,wh);}}
+  if(name==='All factorials'){checks++;const wh=await p.locator('#out .val').nth(1).locator('.w').count();if(wh!==30||(await p.locator('#out .val').nth(1).locator('.rest').count())){fails++;console.log('FAIL 30 digits all on wheels',wh);}}
   if(name==='6 squared'){checks++;const on=await p.locator('#alamps .lamp.on').allTextContents();if(JSON.stringify(on)!=='["Never settles"]'){fails++;console.log('FAIL never settles lamp',on);}}
   const ow=await p.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);checks++;if(ow){fails++;console.log('FAIL sideways scroll',name);}
  }
@@ -134,7 +135,8 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
    const truth=await q.evaluate(()=>endOf(Forever.run(dailySrc(dayNo())).lines[0].text));
    await q.locator('#dguess button').nth(0).click();await q.waitForTimeout(400);
    checks++;{const r=await q.locator('#dreveal').textContent();const word={settles:'It settles.',never:'It never settles.',cant:"Past Forever can't see the end."}[truth];
-     if(!word||!r.includes(word)||!r.startsWith(truth==='settles'?'You called it.':'Not this time.')||(await q.locator('#dguess button.right').count())!==1||!(await q.locator('#dscore').textContent()).startsWith('Right so far: '+(truth==='settles'?1:0)+' of 1 day.')){fails++;console.log('FAIL today reveal',truth,r);}}
+     const said=await q.evaluate(()=>Forever.run(dailySrc(dayNo())).lines[0].text);
+     if(!word||!r.includes(word)||!r.includes(said)||!r.startsWith(truth==='settles'?'You called it.':'Not this time.')||(await q.locator('#dguess button.right').count())!==1||!(await q.locator('#dscore').textContent()).startsWith('Right so far: '+(truth==='settles'?1:0)+' of 1 day.')){fails++;console.log('FAIL today reveal',truth,r);}}
    await q.click('#dshare');await q.waitForTimeout(200);
    checks++;{const c=await q.evaluate(()=>window.__copied);if(!c||!c.startsWith("Past Forever · Today's loop #")||/settle|see the end|…/.test(c)||!c.endsWith('#today')){fails++;console.log('FAIL share line spoils or is missing',c);}}
    await q.reload();await q.waitForTimeout(400);await q.evaluate(()=>{navigator.clipboard.writeText=async t=>{window.__copied=t;};});
