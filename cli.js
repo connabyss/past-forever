@@ -4,7 +4,20 @@ const args = process.argv.slice(2), why = args.includes('--why');
 const wi = args.indexOf('--wav'), wavOut = wi >= 0 ? args[wi + 1] : null;
 const file = args.find((a, i) => !a.startsWith('--') && !(wi >= 0 && i === wi + 1));
 if (!file || (wi >= 0 && !wavOut)) { console.log('use: node cli.js program.txt [--why] [--wav song.wav]'); process.exit(1); }
-const src = fs.readFileSync(file, 'utf8');
+let src;
+try {
+  if (fs.statSync(file).isDirectory()) {
+    console.error(file + ' is a folder: name one program, like examples/graham.txt');
+    process.exit(1);
+  }
+  src = fs.readFileSync(file, 'utf8');
+} catch (err) {
+  if (err.code === 'ENOENT') {
+    console.error("can't open " + file + ': no such file');
+    process.exit(1);
+  }
+  throw err;
+}
 const result = F.text(src, { why });
 console.log(result);
 if (result.includes('stopped: ')) process.exitCode = 1;
