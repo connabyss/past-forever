@@ -80,6 +80,9 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
  checks++;{const t=await p.locator('#code').boundingBox(),k=await p.locator('#keys').boundingBox();if(k.y<t.y+t.height-1||await p.locator('.edit #keys').count()){fails++;console.log('FAIL keys cover the code',t,k);}}
  await p.fill('#code',Array.from({length:14},(_,i)=>'show '+i).join('\n'));
  checks++;{const [sh,ch,st]=await p.$eval('#code',e=>[e.scrollHeight,e.clientHeight,e.scrollTop]);if(sh>ch+1||st){fails++;console.log('FAIL code box hides lines',sh,ch,st);}}
+ // a loop taller than the screen: typing at its last line keeps your place, it doesn't jump back to the top
+ await p.fill('#code',Array.from({length:60},(_,i)=>'show '+i).join('\n'));await p.$eval('#code',e=>{e.focus();e.setSelectionRange(e.value.length,e.value.length);e.scrollTop=e.scrollHeight;});await p.keyboard.type('1');
+ checks++;{const st=await p.$eval('#code',e=>{e.setRangeText('2',e.value.length,e.value.length,'end');e.dispatchEvent(new Event('input'));return e.scrollTop;});if(st<100){fails++;console.log('FAIL typing jumps the code box to the top',st);}}
  // more examples off to the right: the row fades there, and stops fading once you scroll to the end
  checks++;if(!(await p.locator('#chips.more-right').count())){fails++;console.log('FAIL example row has no fade');}
  await p.$eval('#chips',e=>{e.scrollLeft=e.scrollWidth;e.dispatchEvent(new Event('scroll'));});await p.waitForTimeout(100);

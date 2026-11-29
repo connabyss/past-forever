@@ -2397,9 +2397,10 @@ function pick(i) {
   filled();
 }
 // new code in the box: old answers go away, and nothing runs until you press Run
-function filled() { stopRun(''); save(); $('answers').hidden = true; out.textContent = ''; syncIdle(); fitCode(); }
-// the screen grows to fit your code, so no line hides above or below it (up to 70% of the window, then it scrolls)
-function fitCode() { if ($('own').hidden) return; code.style.height = 'auto'; code.style.height = code.scrollHeight + 'px'; code.scrollTop = 0; }
+function filled(typed) { stopRun(''); save(); $('answers').hidden = true; out.textContent = ''; syncIdle(); fitCode(!typed); }
+// the screen grows to fit your code, so no line hides above or below it (up to 70% of the window, then it scrolls).
+// It keeps your place while you type; only a newly loaded loop starts at its top line.
+function fitCode(toTop) { if ($('own').hidden) return; const at = code.scrollTop; code.style.height = 'auto'; code.style.height = code.scrollHeight + 'px'; code.scrollTop = toTop ? 0 : at; }
 function chipFade() { const c = $('chips'); c.classList.toggle('more-right', c.scrollLeft + c.clientWidth < c.scrollWidth - 4); }
 EXAMPLES.forEach(([name], i) => { const b = el('button', 'chip', name); b.type = 'button'; b.onclick = () => pick(i); $('chips').appendChild(b); });
 ['×', '−', ' ^ ', 'forever: ', 'show ', 'why '].forEach((k) => {
@@ -2407,7 +2408,7 @@ EXAMPLES.forEach(([name], i) => { const b = el('button', 'chip', name); b.type =
   b.onclick = () => { const s = code.selectionStart, e = code.selectionEnd; code.setRangeText(k, s, e, 'end'); code.focus(); save(); };
   $('keys').appendChild(b);
 });
-function openOwn() { $('own').hidden = false; $('ownb').hidden = true; fitCode(); chipFade(); }
+function openOwn() { $('own').hidden = false; $('ownb').hidden = true; fitCode(true); chipFade(); }
 $('chips').addEventListener('scroll', chipFade, { passive: true });
 addEventListener('resize', () => { chipFade(); fitCode(); });
 // answers sit next to whatever ran them: beside the card on the desk, or under your own loop
@@ -2848,7 +2849,7 @@ setTimeout(tourFromHash, 50);
 $('run').onclick = () => (busy ? stopRun('you pressed Stop') : go());
 // Ctrl+Enter (Cmd+Enter on a Mac) in the code box runs the loop, like pressing Run
 code.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('run').click(); } });
-code.addEventListener('input', () => { fitCode(); if (location.hash.startsWith('#code=')) setHash(''); filled(); [...$('chips').children].forEach((c) => c.setAttribute('aria-pressed', 'false')); });
+code.addEventListener('input', () => { if (location.hash.startsWith('#code=')) setHash(''); filled(true); [...$('chips').children].forEach((c) => c.setAttribute('aria-pressed', 'false')); });
 let saved = null; try { saved = localStorage.getItem('pf-code'); } catch (e) {}
 // first visit: puzzle card 1 is already on the desk, nothing running; a returning visitor also gets their own loop back, not run yet
 openTour(0, true);
