@@ -513,5 +513,12 @@ is(out('hunt c from 0 to 1:\n    hunt d from 0 to 0:\n        show d\n    show c
   has(sing, "startsWith(docs + path.sep)", 'tests/sing.js serves only files inside docs/ (uncontrolled path)');
 }
 
+// #34: familiar slips from Python/JavaScript name the thing to write instead
+is(out('x = 5\nprint x'), "stopped: line 2: I don't know print. To see a value, write  show x", 'helpful error: print');
+is(out('x = 5\nwhile: x = x × 2'), "stopped: line 2: there's no while here. For a loop that runs past forever, write  forever: x = x × 2", 'helpful error: while');
+is(out('x := 3\nshow x'), 'stopped: line 1: use = to set a value, not :=', 'helpful error :=');
+is(out('x = 3 ** 2\nshow x'), 'stopped: line 1: write powers with ^, like 3 ^ 2', 'helpful error **');
+is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod 2", 'helpful error %');
+
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: ' + n + ' checks');
 process.exit(bad ? 1 : 0);
