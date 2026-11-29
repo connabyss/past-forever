@@ -132,6 +132,8 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
    await q.goto('file://'+f+'#today');await q.waitForTimeout(400);
    checks++;{const want=await q.evaluate(()=>[dayNo(),dailySrc(dayNo())]);
      if(!(await q.locator('#daily').isVisible())||(await q.locator('#dcount').textContent())!=="Today's loop #"+want[0]||(await q.locator('#dsrc').textContent())!==want[1]||await q.locator('#dout').isVisible()||await q.locator('#dshare').isVisible()){fails++;console.log('FAIL today opens',want);}}
+   // the reveal is a live region that stays on the page, empty, before the guess: a region that appears with its words already in it may never be read out
+   checks++;if(!(await q.locator('#dout').evaluate(e=>!e.hidden&&e.getAttribute('aria-live')==='polite'&&e.childElementCount===0&&getComputedStyle(e).display!=='none'))){fails++;console.log('FAIL today reveal region waits, empty, on the page');}
    const truth=await q.evaluate(()=>endOf(Forever.run(dailySrc(dayNo())).lines[0].text));
    await q.locator('#dguess button').nth(0).click();await q.waitForTimeout(400);
    checks++;{const r=await q.locator('#dreveal').textContent();const word={settles:'It settles.',never:'It never settles.',cant:"Past Forever can't see the end."}[truth];
