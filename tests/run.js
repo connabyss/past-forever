@@ -649,11 +649,12 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
 {
   const root = path.join(__dirname, '..'), dir = path.join(root, 'docs', 'i18n'), link = /\]\(([^)\s]+)\)/g;
   // fenced blocks by the CommonMark rule: opened by N backticks (or tildes), closed by a line of at least N of the
-  // same marker and nothing else; a block left open throws
+  // same marker and nothing else; a block left open, or an indented opening fence (CommonMark would dedent its
+  // body), throws
   const blocks = (t) => {
     const found = []; let fence = null, body = null;
     for (const line of t.split(/\r?\n/)) {
-      if (fence === null) { const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line); if (m && !(m[1][0] === '`' && m[2].includes('`'))) { fence = m[1]; body = []; } }
+      if (fence === null) { const m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line); if (m && !(m[1][0] === '`' && m[2].includes('`'))) { if (line[0] === ' ') throw new Error('an indented code fence: start it at the left edge'); fence = m[1]; body = []; } }
       else if (new RegExp('^ {0,3}' + (fence[0] === '`' ? '`' : '~') + '{' + fence.length + ',}[ \\t]*$').test(line)) { found.push(body.join('\n')); fence = null; }
       else body.push(line);
     }
@@ -673,6 +674,8 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(blocks('```\n  show x\n```\n')[0] === blocks('```\nshow x\n```\n')[0], false, 'i18n: indentation inside a block counts');
   let threw = false; try { blocks('```\nnever closed\n'); } catch (e) { threw = true; }
   is(threw, true, 'i18n: an unclosed block is an error');
+  threw = false; try { blocks('  ```\n  show x\n  ```\n'); } catch (e) { threw = true; }
+  is(threw, true, 'i18n: an indented fence is an error, since CommonMark would dedent its body');
   const english = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
   const codes = fs.readdirSync(dir).filter((f) => /^README\..+\.md$/.test(f)).map((f) => f.slice(7, -3)).sort();
   is(codes.length >= 6, true, 'i18n: at least 6 translated READMEs');
