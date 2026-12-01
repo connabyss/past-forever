@@ -647,21 +647,33 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
 // ── translated READMEs (docs/i18n): all linked both ways, and every code block in a translation is, whole, one of
 // README.md's code blocks, so changing a command or an answer in the English README fails here until they follow
 {
-  const root = path.join(__dirname, '..'), dir = path.join(root, 'docs', 'i18n');
-  const fence = /^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)^\1[`~]*[ \t]*$/gm, link = /\]\(([^)\s]+)\)/g;
-  const blocks = (t) => [...t.matchAll(fence)].map((m) => m[2].trim());
+  const root = path.join(__dirname, '..'), dir = path.join(root, 'docs', 'i18n'), link = /\]\(([^)\s]+)\)/g;
+  // fenced blocks by the CommonMark rule: opened by N backticks (or tildes), closed by a line of at least N of the
+  // same marker and nothing else; a block left open throws
+  const blocks = (t) => {
+    const found = []; let fence = null, body = null;
+    for (const line of t.split(/\r?\n/)) {
+      if (fence === null) { const m = /^ {0,3}(`{3,}|~{3,})/.exec(line); if (m) { fence = m[1]; body = []; } }
+      else if (new RegExp('^ {0,3}' + (fence[0] === '`' ? '`' : '~') + '{' + fence.length + ',}[ \\t]*$').test(line)) { found.push(body.join('\n').trim()); fence = null; }
+      else body.push(line);
+    }
+    if (fence !== null) throw new Error('a code block is never closed');
+    return found;
+  };
   const links = (t) => [...t.matchAll(link)].map((m) => m[1]);
+  is(JSON.stringify(blocks('```\ngood\n```~\nbad\n```\n')), JSON.stringify(['good\n```~\nbad']), 'i18n: a mixed marker line does not close a block');
+  is(JSON.stringify(blocks('``````\ngood\n``````\n~~~\na\n~~~~\n')), JSON.stringify(['good', 'a']), 'i18n: long and tilde fences work');
+  let threw = false; try { blocks('```\nnever closed\n'); } catch (e) { threw = true; }
+  is(threw, true, 'i18n: an unclosed block is an error');
   const english = fs.readFileSync(path.join(root, 'README.md'), 'utf8'), engBlocks = new Set(blocks(english));
   const codes = fs.readdirSync(dir).filter((f) => /^README\..+\.md$/.test(f)).map((f) => f.slice(7, -3)).sort();
   is(codes.length >= 6, true, 'i18n: at least 6 translated READMEs');
-  is([...new Set(links(english).filter((d) => d.includes('/i18n/')))].sort().join(' '), codes.map((c) => 'docs/i18n/README.' + c + '.md').join(' '), 'i18n: README.md links every translation');
+  is([...new Set(links(english).filter((d) => d.includes('i18n')))].sort().join(' '), codes.map((c) => 'docs/i18n/README.' + c + '.md').join(' '), 'i18n: README.md links every translation');
   for (const c of codes) {
     const text = fs.readFileSync(path.join(dir, 'README.' + c + '.md'), 'utf8');
     const want = ['../../README.md'].concat(codes.filter((x) => x !== c).map((x) => 'README.' + x + '.md'));
     is(links(text.split('\n')[2]).sort().join(' '), want.sort().join(' '), 'i18n: README.' + c + '.md links English and all the others');
-    const bs = blocks(text);
-    is(bs.length, (text.split('```').length - 1 + text.split('~~~').length - 1) / 2, 'i18n: README.' + c + '.md has only closed code blocks');
-    for (const b of bs) is(engBlocks.has(b), true, 'i18n: README.' + c + '.md code block is one of README.md\'s: ' + b.split('\n')[0]);
+    for (const b of blocks(text)) is(engBlocks.has(b), true, 'i18n: README.' + c + '.md code block is one of README.md\'s: ' + b.split('\n')[0]);
   }
 }
 
