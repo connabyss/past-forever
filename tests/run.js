@@ -644,19 +644,24 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   has(stop, 'if [ "$state" = "$HEAD_SHA true" ]; then', 'auto-merge: a stop only acts on its own push');
 }
 
-// ── translated READMEs (docs/i18n): all linked both ways, and every code block still word for word in README.md,
-// so changing a command or an answer in the English README fails here until the translations follow
+// ── translated READMEs (docs/i18n): all linked both ways, and every code block in a translation is, whole, one of
+// README.md's code blocks, so changing a command or an answer in the English README fails here until they follow
 {
   const root = path.join(__dirname, '..'), dir = path.join(root, 'docs', 'i18n');
-  const english = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const fence = /^(`{3,}|~{3,})[^\n]*\n([\s\S]*?)^\1[`~]*[ \t]*$/gm, link = /\]\(([^)\s]+)\)/g;
+  const blocks = (t) => [...t.matchAll(fence)].map((m) => m[2].trim());
+  const links = (t) => [...t.matchAll(link)].map((m) => m[1]);
+  const english = fs.readFileSync(path.join(root, 'README.md'), 'utf8'), engBlocks = new Set(blocks(english));
   const codes = fs.readdirSync(dir).filter((f) => /^README\..+\.md$/.test(f)).map((f) => f.slice(7, -3)).sort();
   is(codes.length >= 6, true, 'i18n: at least 6 translated READMEs');
-  is([...new Set([...english.matchAll(/docs\/i18n\/README\.([\w-]+)\.md/g)].map((m) => m[1]))].sort().join(' '), codes.join(' '), 'i18n: README.md links every translation');
+  is([...new Set(links(english).filter((d) => d.includes('/i18n/')))].sort().join(' '), codes.map((c) => 'docs/i18n/README.' + c + '.md').join(' '), 'i18n: README.md links every translation');
   for (const c of codes) {
-    const text = fs.readFileSync(path.join(dir, 'README.' + c + '.md'), 'utf8'), sw = text.split('\n')[2];
-    is(sw.includes('[English](../../README.md)'), true, 'i18n: README.' + c + '.md links English');
-    is([...sw.matchAll(/README\.([\w-]+)\.md/g)].map((m) => m[1]).sort().join(' '), codes.filter((x) => x !== c).join(' '), 'i18n: README.' + c + '.md links all the others');
-    for (const m of text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)) is(english.includes(m[1].trim()), true, 'i18n: README.' + c + '.md code block is still in README.md: ' + m[1].trim().split('\n')[0]);
+    const text = fs.readFileSync(path.join(dir, 'README.' + c + '.md'), 'utf8');
+    const want = ['../../README.md'].concat(codes.filter((x) => x !== c).map((x) => 'README.' + x + '.md'));
+    is(links(text.split('\n')[2]).sort().join(' '), want.sort().join(' '), 'i18n: README.' + c + '.md links English and all the others');
+    const bs = blocks(text);
+    is(bs.length, (text.split('```').length - 1 + text.split('~~~').length - 1) / 2, 'i18n: README.' + c + '.md has only closed code blocks');
+    for (const b of bs) is(engBlocks.has(b), true, 'i18n: README.' + c + '.md code block is one of README.md\'s: ' + b.split('\n')[0]);
   }
 }
 
