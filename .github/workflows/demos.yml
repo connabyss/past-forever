@@ -83,7 +83,9 @@ jobs:
           branch="demos/refresh-${GITHUB_RUN_ID}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -n "$(gh pr list --head "$branch" --state all --json number --jq '.[].number')" ]; then
+          existing=$(gh pr list --head "$branch" --state all --json number --jq '.[].number') \
+            || { echo "::error::Couldn't look up PRs for $branch; not pushing."; exit 1; }
+          if [ -n "$existing" ]; then
             echo "A PR for $branch already exists (open or closed); not touching it."; exit 0
           fi
           git checkout -B "$branch"
