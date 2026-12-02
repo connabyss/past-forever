@@ -739,7 +739,7 @@ class Machine {
       case 'not': {
         const v = this.ev(e.a); if (isBad(v)) return v; if (v.k !== 'bool') throw new LangError('not needs a yes or a no');
         // a negated test on plain numbers explains the negated test (a ≠ 3), not the one inside it
-        if (v.test) { const { l, r, op } = v.test, nop = NEG[op], sym = l + ' ' + OPS[nop] + ' ' + r; return { ...bool(!v.v, !v.v ? sym : sym + ' is no'), test: { l, r, op: nop } }; }
+        if (v.test) { const { l, r, op } = v.test, nop = NEG[op], sym = l + ' ' + OPS[nop] + ' ' + r; return { ...bool(!v.v, capWhy(!v.v ? sym : sym + ' is no')), test: { l, r, op: nop } }; }
         // not of a not gives the original reason back; the value remembers it came from a not, so a combined why that
         // merely starts with "the opposite of" is never mistaken for one
         if (v.negOf !== undefined) return bool(!v.v, v.negOf, v.tag);
