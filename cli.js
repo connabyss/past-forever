@@ -5,7 +5,7 @@ const usage = 'use: node cli.js program.txt [--why] [--json] [--wav song.wav] [-
 if (args.includes('--help') || args.includes('-h')) { console.log(usage); process.exit(0); }
 const wi = args.indexOf('--wav'), wavOut = wi >= 0 ? args[wi + 1] : null;
 // --set name=value, as many as the program has inputs; the values right after --set are not flags or the file
-const setAt = new Set(), inputs = {};
+const setAt = new Set(), inputs = Object.create(null);   // no prototype, so a name like __proto__ is just a name
 for (let i = 0; i < args.length; i++) if (args[i] === '--set') {
   const kv = args[i + 1] || '', m = /^([A-Za-z_][A-Za-z_0-9]*)=(.*)$/.exec(kv);
   if (!m) { console.error('--set needs name=value, like  --set fans=41'); process.exit(1); }
@@ -54,7 +54,7 @@ if (result.error) {
   console.error('stopped: ' + result.error);
   process.exitCode = 1;
 }
-if (wavOut) {
+if (wavOut && !result.error) {   // a program that stopped with an error writes no song file
   const sung = F.run(src, { inputs }).lines.filter((l) => l.sing);
   if (!sung.length) { console.log('no sing line to save: add a line like  sing x'); process.exit(1); }
   fs.writeFileSync(wavOut, F.wav(sung.map((l) => l.sing.digits).join('')));

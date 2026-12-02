@@ -709,6 +709,16 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(txt('idle = 1\nif idle > 2: keep = no\nelse: keep = yes\nwhy keep'), 'keep: set because idle (1) is not > 2', 'why: a value set inside an if keeps the reason');
   is(txt('a = 3\nb = a > 1 or a = 0\nwhy b'), 'b: a (3) > 1', 'why: a yes from an or names the test that held');
   is(txt('a = 3\nb = a <= 1\nwhy b'), 'b: a (3) is not ≤ 1', 'why: a no from a comparison says so');
+  // review fixes (#77): input stays out of loops, negated tests explain themselves, counts and __proto__ behave
+  is(txt('x = 0\ndone = no\nforever:\n    input x = x + 1\n    if x = 3: done = yes\nshow done'), 'stopped: line 4: input goes on a line of its own at the top, not inside forever, repeat, if or hunt', 'input: refused inside forever, so no loop proof can miss it');
+  is(txt('if yes: input a = 1'), 'stopped: line 1: input goes on a line of its own at the top, not inside forever, repeat, if or hunt', 'input: refused inside if');
+  is(txt('a = 3\nb = a != 3\nwhy b'), 'b: a (3) ≠ 3 is no', 'why: a no from != names the negated test');
+  is(txt('a = 3\nb = a != 4\nwhy b'), 'b: a (3) ≠ 4', 'why: a yes from != names it');
+  is(txt('a = 3\nb = not (a > 1)\nwhy b'), 'b: a (3) ≤ 1 is no', 'why: not flips the test it explains');
+  is(txt('a = 3\nif a != 3: k = 1\nelse: k = 2\nwhy k'), 'k: set because a (3) ≠ 3 is no', 'why: an else branch after != gives the right reason');
+  is(txt('count n = 0\ninput n = -1\nshow n'), 'stopped: a count can only be mixed with whole numbers from 0 up', 'input: a count keeps its rules');
+  is(txt('input __proto__ = 7\nshow __proto__', Object.assign(Object.create(null), { ['__proto__']: '41' })), '41', 'input: __proto__ is just a name');
+  is(F.text('b = 1 < 2\nrepeat 2000: b = b and 1 < 2\nwhy b').length < 500, true, 'why: a why built in a loop stops growing');
   const cp = require('child_process'), cli = path.join(__dirname, '..', 'cli.js');
   const sh = (args, input) => cp.spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input });
   const given = sh(['-', '--set', 'fans=41', '--set', 'stars=2'], 'input fans\ninput stars\nshow fans + stars\n');
@@ -717,6 +727,11 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(sh(['-', '--set', 'fans'], 'input fans\n').stderr, '--set needs name=value, like  --set fans=41\n', 'cli --set: needs name=value');
   is(sh(['-', '--set', 'a=1', '--set', 'a=2'], 'input a\n').stderr, '--set a is given twice\n', 'cli --set: a name given twice is refused');
   has(sh(['--help']).stdout, '--set', 'cli: --help names --set');
+  is(sh(['-', '--set', '__proto__=41'], 'input __proto__ = 7\nshow __proto__\n').stdout, '41\n', 'cli --set: __proto__ is just a name');
+  { const wf = path.join(require('os').tmpdir(), 'pf-input-' + process.pid + '.wav'); try { fs.unlinkSync(wf); } catch (e) {}
+    const r = sh(['-', '--set', 'typo=1', '--wav', wf], 'x = 1 / 7\nsing x\n');
+    is(r.status, 1, 'cli --wav: a refused --set exits 1'); is(fs.existsSync(wf), false, 'cli --wav: a program that stopped writes no song file'); }
+
 }
 
 console.log(bad ? 'FAILED: ' + bad + ' of ' + n + ' checks' : 'ok: ' + n + ' checks');
