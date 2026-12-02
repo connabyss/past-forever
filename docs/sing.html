@@ -736,8 +736,11 @@ class Machine {
         const v = this.ev(e.a); if (isBad(v)) return v; if (v.k !== 'bool') throw new LangError('not needs a yes or a no');
         // a negated test on plain numbers explains the negated test (a ≠ 3), not the one inside it
         if (v.test) { const { l, r, op } = v.test, nop = NEG[op], sym = l + ' ' + OPS[nop] + ' ' + r; return { ...bool(!v.v, !v.v ? sym : sym + ' is no'), test: { l, r, op: nop } }; }
-        const OPP = 'the opposite of: ';   // not of a not is the original reason, not a longer one
-        return bool(!v.v, v.why && !v.tag ? (v.why.startsWith(OPP) ? v.why.slice(OPP.length) : capWhy(OPP + v.why)) : v.why, v.tag);
+        // not of a not gives the original reason back; the value remembers it came from a not, so a combined why that
+        // merely starts with "the opposite of" is never mistaken for one
+        if (v.negOf !== undefined) return bool(!v.v, v.negOf, v.tag);
+        if (!v.why || v.tag) return bool(!v.v, v.why, v.tag);
+        return { ...bool(!v.v, capWhy('the opposite of: ' + v.why)), negOf: v.why };
       }
       case 'and': case 'or': {
         const a = this.ev(e.a), b = this.ev(e.b);

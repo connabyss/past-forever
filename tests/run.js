@@ -722,6 +722,7 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(F.text('b = 1 < 2\nrepeat 2000: b = b and 1 < 2\nwhy b').length < 500, true, 'why: a why built in a loop stops growing');
   is(F.text('b = (1 < 2) and (2 < 3)\nrepeat 2001: b = not b\nwhy b').length < 500, true, 'why: not, again and again, stays short');
   is(txt('b = (1 < 2) and (2 < 3)\nb = not b\nb = not b\nwhy b'), 'b: 1 < 2, and 2 < 3', 'why: not of a not gives the first reason back');
+  is(txt('a = not ((1 < 2) and (2 < 3))\nb = a or (4 < 3)\nc = not b\nwhy c'), 'c: the opposite of: the opposite of: 1 < 2, and 2 < 3, and 4 is not < 3', 'why: a combined why that starts with a not is kept whole');
   is(F.text('b = 1 < 2\nrepeat 2000:\n    if b: b = yes\nwhy b').length < 500, true, 'why: a reason set again and again stays short');
   const cp = require('child_process'), cli = path.join(__dirname, '..', 'cli.js');
   const sh = (args, input) => cp.spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input });
