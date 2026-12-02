@@ -464,6 +464,7 @@ function sideText(e, v) {
 const OPS = { '<': '<', '>': '>', '<=': '≤', '>=': '≥', '=': '=', '!=': '≠' };
 const NEG = { '<': '>=', '>': '<=', '<=': '>', '>=': '<', '=': '!=', '!=': '=' };
 const WHY_MAX = 400;               // a why built from many tests stops growing here, so loops can't blow it up
+const capWhy = (w) => (w && w.length > WHY_MAX ? w.slice(0, WHY_MAX) + '…' : w);
 function testWhy(r, e, a, b, op) {
   if (r.k !== 'bool' || r.why || (a.k !== 'num' && a.k !== 'bool') || (b.k !== 'num' && b.k !== 'bool')) return r;
   const l = sideText(e.a, a), rt = sideText(e.b, b);
@@ -688,7 +689,8 @@ class Machine {
         const v = this.ev(e.a); if (isBad(v)) return v; if (v.k !== 'bool') throw new LangError('not needs a yes or a no');
         // a negated test on plain numbers explains the negated test (a ≠ 3), not the one inside it
         if (v.test) { const { l, r, op } = v.test, nop = NEG[op], sym = l + ' ' + OPS[nop] + ' ' + r; return { ...bool(!v.v, !v.v ? sym : sym + ' is no'), test: { l, r, op: nop } }; }
-        return bool(!v.v, v.why && !v.tag ? 'the opposite of: ' + v.why : v.why, v.tag);
+        const OPP = 'the opposite of: ';   // not of a not is the original reason, not a longer one
+        return bool(!v.v, v.why && !v.tag ? (v.why.startsWith(OPP) ? v.why.slice(OPP.length) : capWhy(OPP + v.why)) : v.why, v.tag);
       }
       case 'and': case 'or': {
         const a = this.ev(e.a), b = this.ev(e.b);
@@ -728,7 +730,7 @@ class Machine {
       case 'set': {
         let v = this.ev(s.e);
         // a plain value set inside an if keeps the reason the if went that way, so  why x  can say it
-        if (this.because.length && (s.e.t === 'num' || s.e.t === 'bool') && !v.why) v = { ...v, why: 'set because ' + this.because[this.because.length - 1] };
+        if (this.because.length && (s.e.t === 'num' || s.e.t === 'bool') && !v.why) v = { ...v, why: capWhy('set because ' + this.because[this.because.length - 1].replace(/^(set because )+/, '')) };
         if (s.decl === 'count') this.counts.add(s.name);
         if (this.counts.has(s.name) && !isBad(v)) v = count(toCount(v), v.why);
         this.env.set(s.name, v); return;
@@ -2101,9 +2103,12 @@ function run(src, opts) {
     const nested = (stmts) => { for (const st of stmts) for (const b of [st.body, st.else]) if (b) { const hit = b.find((x) => x.t === 'input') || nested(b); if (hit) return hit; } return null; };
     const deep = nested(prog);
     if (deep) throw new LangError('line ' + deep.line + ': input goes on a line of its own at the top, not inside forever, repeat, if or hunt');
-    m.run(prog);
-    const extra = Object.keys(m.inputs).filter((k) => !m.inputsRead.has(k));
+    // check every given value before anything runs, so a bad --set never leaves a half-printed decision behind
+    const declared = new Set(prog.filter((st) => st.t === 'input').map((st) => st.name));
+    const extra = Object.keys(m.inputs).filter((k) => !declared.has(k));
     if (extra.length) throw new LangError('you gave ' + extra.join(', ') + ', but the program has no  input ' + extra[0]);
+    for (const k of Object.keys(m.inputs)) inputValue(k, m.inputs[k]);
+    m.run(prog);
   }
   catch (e) {
     if (e instanceof LangError) error = e.message;

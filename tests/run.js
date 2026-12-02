@@ -698,7 +698,8 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(txt('input ok\nshow ok', { ok: 'yes' }), 'yes', 'input: yes and no come in');
   is(txt('input fans\nshow fans'), 'stopped: line 1: input fans needs a value from outside, like  --set fans=7, or a stand-in, like  input fans = 7', 'input: no value and no stand-in stops with a plain line');
   is(txt('input fans\nshow fans', { fans: '1/2' }), 'stopped: fans=1/2: an input must be a whole number, yes or no', 'input: only whole numbers, yes or no');
-  is(txt('input fans = 1\nshow fans', { fnas: '2' }), '1|stopped: you gave fnas, but the program has no  input fnas', 'input: a mistyped name stops instead of being ignored');
+  is(txt('input fans = 1\nshow fans', { fnas: '2' }), 'stopped: you gave fnas, but the program has no  input fnas', 'input: a mistyped name stops before anything runs');
+  is(txt('show 1\ninput a = 1\ninput b = 2', { b: 'x' }), 'stopped: b=x: an input must be a whole number, yes or no', 'input: a bad value stops before anything prints');
   is(txt('input = 3\nshow input'), '3', 'input: a program that already used input as a name still runs');
   is(txt('input x = 1\nforever: x = x × x\nshow x', { x: '5' }), '…918212890625', 'input: a given number goes into a forever loop like any other');
   has(F.text('input fans = 7\nwhy fans'), 'used the stand-in written in the program', 'input: why says the stand-in was used');
@@ -719,6 +720,9 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(txt('count n = 0\ninput n = -1\nshow n'), 'stopped: a count can only be mixed with whole numbers from 0 up', 'input: a count keeps its rules');
   is(txt('input __proto__ = 7\nshow __proto__', Object.assign(Object.create(null), { ['__proto__']: '41' })), '41', 'input: __proto__ is just a name');
   is(F.text('b = 1 < 2\nrepeat 2000: b = b and 1 < 2\nwhy b').length < 500, true, 'why: a why built in a loop stops growing');
+  is(F.text('b = (1 < 2) and (2 < 3)\nrepeat 2001: b = not b\nwhy b').length < 500, true, 'why: not, again and again, stays short');
+  is(txt('b = (1 < 2) and (2 < 3)\nb = not b\nb = not b\nwhy b'), 'b: 1 < 2, and 2 < 3', 'why: not of a not gives the first reason back');
+  is(F.text('b = 1 < 2\nrepeat 2000:\n    if b: b = yes\nwhy b').length < 500, true, 'why: a reason set again and again stays short');
   const cp = require('child_process'), cli = path.join(__dirname, '..', 'cli.js');
   const sh = (args, input) => cp.spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', input });
   const given = sh(['-', '--set', 'fans=41', '--set', 'stars=2'], 'input fans\ninput stars\nshow fans + stars\n');
