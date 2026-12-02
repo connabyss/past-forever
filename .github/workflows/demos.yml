@@ -15,7 +15,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: fresh-demos
+  # one group per event and ref, so a recorder PR never cancels a release run
+  group: fresh-demos-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,10 +24,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
-      contents: write
-      pull-requests: write
+      contents: read  # recording runs page code and npm installs, so it gets no write access
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -47,8 +49,23 @@ jobs:
         with:
           name: playground-gif
           path: media/playground.gif
+
+  publish:
+    # Separate job: only this one can write, and it runs no page code or installs.
+    needs: record
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: playground-gif
+          path: media
       - name: Open a pull request with the new GIF
-        if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || 'by hand' }}
@@ -57,16 +74,21 @@ jobs:
           branch="demos/refresh-${GITHUB_RUN_ID}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
+          git checkout -B "$branch"
           git add media/playground.gif
           git commit -m "docs: re-record the playground GIF ($TAG)"
-          git push origin "$branch"
+          git push --force origin "$branch"  # this run's own branch, so a rerun can redo it
+          if [ -n "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
+            echo "PR for $branch already open."; exit 0
+          fi
           body="Re-recorded from the live playground after release ${TAG}. Look at the GIF in Files changed; merge if it looks right.
 
           **3-line lesson:**
           1. A README picture goes stale the moment the app changes.
           2. A robot replays the same typing in the real page and takes the frames again.
           3. You just check the new picture and merge, nothing to redo by hand."
-          gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" \
-            --title "docs: re-record the playground GIF ($TAG)" --body "$body" --assignee connabyss \
-            || echo "::warning::Couldn't open the pull request (repo setting may block Actions from opening PRs). Branch pushed: $branch"
+          if ! gh pr create --base "${{ github.event.repository.default_branch }}" --head "$branch" \
+            --title "docs: re-record the playground GIF ($TAG)" --body "$body" --assignee connabyss; then
+            echo "::error::Branch $branch is pushed but the pull request couldn't be opened (a repo setting may block Actions from opening PRs). Open it by hand or rerun this job."
+            exit 1
+          fi

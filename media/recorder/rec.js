@@ -13,9 +13,11 @@ const frames = []; let n = 0;
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: W, height: 2600 }, deviceScaleFactor: DSF });
   await p.goto(PAGE); await p.waitForTimeout(1500);
   await p.addStyleTag({ content: '.kbd-hint,#own>details,#answers .gloss,.report,.copyl{display:none!important} textarea{caret-color:#f2b880;min-height:112px!important} details.how{display:none!important} body{padding-bottom:700px!important}' });
+  // Long loops run in a worker; #run reads Stop until the answer is in, then Run again.
+  const done = () => p.waitForFunction(() => document.getElementById('run').textContent === 'Run', null, { timeout: 30000 });
   await p.click('#ownb'); await p.waitForTimeout(800);
   // measure layout with the taller scene, then start clean
-  await p.fill('#code', 'x = 1 / 7\nshow x\nshow x × 7'); await p.click('#run'); await p.waitForTimeout(400);
+  await p.fill('#code', 'x = 1 / 7\nshow x\nshow x × 7'); await p.click('#run'); await done();
   const top = await p.locator('#code').boundingBox(), ans = await p.locator('#answers').boundingBox(), own = await p.locator('#own').boundingBox();
   
   const sy = await p.evaluate(() => scrollY);
@@ -29,7 +31,7 @@ const frames = []; let n = 0;
     await shot(450);
     const r = await p.locator('#run').boundingBox();
     await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2); await p.mouse.down(); await shot(140); await p.mouse.up();
-    await p.waitForTimeout(300); await shot(hold);
+    await done(); await p.waitForTimeout(300); await shot(hold);
   };
   await scene('x = 1 / 7\nshow x\nshow x × 7', 2900);
   await scene('x = 5\nforever: x = x × x\nshow x', 3300);
