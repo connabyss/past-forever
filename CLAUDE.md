@@ -15,5 +15,6 @@ These rules are for Claude sessions run by the repo's owner, on top of AGENTS.md
   commit being merged (a new push means checking again). Merging into `main` deploys the playground, so a PR that
   changes the page gets the phone screenshot check from AGENTS.md first. Claude may also squash-merge an outside
   contributor's PR (connabyss OK'd 2026-12-03) once it has reviewed the diff, every CI check is green and every bot
-  comment is fixed or answered, all on the exact head commit.
+  comment is fixed or answered, all on the exact head commit, and the merge call passes that commit's SHA so GitHub
+  refuses it if the head moved.
 - Nothing goes live or public without connabyss's OK.
