@@ -747,6 +747,8 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   { const wf = path.join(require('os').tmpdir(), 'pf-input-' + process.pid + '.wav'); try { fs.unlinkSync(wf); } catch (e) {}
     const r = sh(['-', '--set', 'typo=1', '--wav', wf], 'x = 1 / 7\nsing x\n');
     is(r.status, 1, 'cli --wav: a refused --set exits 1'); is(fs.existsSync(wf), false, 'cli --wav: a program that stopped writes no song file'); }
+  // strict mode is the engine's warning switch (OpenSSF Best Practices: warnings): sloppy-mode slips become errors
+  for (const f of ['forever.js', 'cli.js']) has(fs.readFileSync(path.join(__dirname, '..', f), 'utf8').split('\n').slice(0, 5).join('\n'), "'use strict';", f + ' runs in strict mode');
 
 }
 
