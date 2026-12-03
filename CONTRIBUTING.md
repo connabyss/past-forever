@@ -56,7 +56,8 @@ python3 page/build.py       # rebuild the playground: docs/index.html
 CI runs all three on every pull request, and it fails if `docs/index.html` is out of date.
 
 `node tests/page.js` clicks through the playground on a phone-sized screen. It needs Playwright
-(`npm ci && npx playwright install chromium`, which installs the pinned version without touching package.json).
+(`npm ci && npx playwright install chromium`, which installs the pinned version without touching package.json;
+Playwright needs Node.js 20 or newer).
 CI runs it too, but run it yourself when you change the page so you see the result first.
 
 ## Where things are
