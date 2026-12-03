@@ -11,6 +11,8 @@ on:
     paths:
       - "media/recorder/**"
       - ".github/workflows/demos.yml"
+      - "package-lock.json"                  # a Playwright bump re-records too
+      - ".github/requirements/demos.txt"     # and a Pillow bump
 
 permissions: {}
 
