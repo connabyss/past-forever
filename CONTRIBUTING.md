@@ -2,6 +2,34 @@
 
 Thanks for wanting to help. Past Forever is small on purpose, so the best changes are small and careful too.
 
+## Your first PR in 10 minutes
+
+Never opened a pull request before? This is the whole trip, start to finish. You only need Node.js 18+.
+
+1. **Pick an issue.** Open the [good first issues](https://github.com/connabyss/past-forever/labels/good%20first%20issue)
+   and choose one nobody has claimed. Comment "I'll take this" so nobody else starts it. We'll assign it to you.
+   A new example in `examples/` is the gentlest start.
+2. **Fork and clone.** Press **Fork** on GitHub, then:
+   ```
+   git clone https://github.com/YOUR-NAME/past-forever && cd past-forever
+   git switch -c my-example
+   ```
+3. **Make the change.** The issue says which files to touch and what "done" looks like. Try a program with
+   `node cli.js yours.txt --why`: every `proved` comes with the rule behind it.
+4. **Check it.** `node tests/run.js` should end with 0 failures. Changed `forever.js` or the page? Run
+   `python3 page/build.py` and commit `docs/index.html` too.
+5. **Push and open the PR.**
+   ```
+   git add -A && git commit -m "docs(examples): the nine numbers that are their own cube"
+   git push -u origin my-example
+   ```
+   GitHub prints a link to open the pull request. Write `Fixes #123` in it.
+6. **What happens next.** CI runs the checks and the robot referee, and a review bot (CodeRabbit) leaves comments
+   within a few minutes. Fix what's real or reply saying why not. A maintainer answers within a day, and once
+   it's green and the comments are handled, we squash-merge it.
+
+Stuck at any step? Say so on the issue. That's normal, and we'll help you finish.
+
 ## Ways to help
 
 - **Break it.** This helps most. Open a [Break it issue](https://github.com/connabyss/past-forever/issues/new?template=break-it.yml)
