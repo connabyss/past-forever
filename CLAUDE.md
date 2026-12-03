@@ -16,5 +16,6 @@ These rules are for Claude sessions run by the repo's owner, on top of AGENTS.md
   changes the page gets the phone screenshot check from AGENTS.md first. Claude may also squash-merge an outside
   contributor's PR (connabyss OK'd 2026-12-03) once it has reviewed the diff, every CI check is green and every bot
   comment is fixed or answered, all on the exact head commit, and the merge call passes that commit's SHA so GitHub
-  refuses it if the head moved.
+  refuses it if the head moved. Wait for CodeRabbit's full review on that commit, not just its first pass. A
+  contributor PR that changes CLAUDE.md, AGENTS.md or anything in .github/ waits for connabyss.
 - Nothing goes live or public without connabyss's OK.
