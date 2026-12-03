@@ -17,7 +17,8 @@ Never opened a pull request before? This is the whole trip, start to finish. You
 3. **Make the change.** The issue says which files to touch and what "done" looks like. Try a program with
    `node cli.js yours.txt --why`: every `proved` comes with the rule behind it.
 4. **Check it.** `node tests/run.js` should end with 0 failures. Changed `forever.js` or the page? Run
-   `python3 page/build.py` and commit `docs/index.html` too.
+   `python3 page/build.py` (needs Python 3) and commit `docs/index.html` too. Changed the page? Also run
+   `node tests/page.js` (setup under [Set up](#set-up)), since CI doesn't run it.
 5. **Push and open the PR.**
    ```
    git add -A && git commit -m "docs(examples): the nine numbers that are their own cube"
