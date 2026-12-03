@@ -4,7 +4,7 @@ Thanks for wanting to help. Past Forever is small on purpose, so the best change
 
 ## Your first PR in 10 minutes
 
-Never opened a pull request before? This is the whole trip, start to finish. You only need Node.js 18+.
+Never opened a pull request before? This is the whole trip, start to finish. You need Node.js 18+ (and Python 3 only if you change the engine or the page).
 
 1. **Pick an issue.** Open the [good first issues](https://github.com/connabyss/past-forever/labels/good%20first%20issue)
    and choose one nobody has claimed. Comment "I'll take this" so nobody else starts it. We'll assign it to you.
