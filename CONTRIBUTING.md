@@ -18,7 +18,7 @@ Never opened a pull request before? This is the whole trip, start to finish. You
    `node cli.js yours.txt --why`: every `proved` comes with the rule behind it.
 4. **Check it.** `node tests/run.js` should end with 0 failures. Changed `forever.js` or the page? Run
    `python3 page/build.py` (needs Python 3) and commit `docs/index.html` too. Changed the page? Also run
-   `node tests/page.js` (setup under [Set up](#set-up)), since CI doesn't run it.
+   `node tests/page.js` (setup under [Set up](#set-up)) and look at the phone-sized page yourself.
 5. **Push and open the PR.**
    ```
    git add -A && git commit -m "docs(examples): the nine numbers that are their own cube"
@@ -56,7 +56,8 @@ python3 page/build.py       # rebuild the playground: docs/index.html
 CI runs all three on every pull request, and it fails if `docs/index.html` is out of date.
 
 `node tests/page.js` clicks through the playground on a phone-sized screen. It needs Playwright
-(`npm i -D playwright && npx playwright install chromium`) and doesn't run in CI, so run it when you change the page.
+(`npm ci && npx playwright install chromium`, which installs the pinned version without touching package.json).
+CI runs it too, but run it yourself when you change the page so you see the result first.
 
 ## Where things are
 
