@@ -10,7 +10,7 @@ const F = require('../forever.js');
 const RUNS = Number(process.argv[2] || 300);
 const seed = Number(process.argv[3] || Date.now() % 2147483647);
 console.log('props seed ' + seed + ' (rerun: node tests/props.js ' + RUNS + ' ' + seed + ')');
-const opts = { numRuns: RUNS, seed, endOnFailure: true };
+const opts = { numRuns: RUNS, seed };
 const LIMIT_MS = 200;
 
 const neverThrows = (src) => {
