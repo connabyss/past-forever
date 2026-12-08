@@ -66,17 +66,17 @@ compound     = forever loop | hunt | repeat | if | else part ;
 forever loop = "forever" , ":" , body ;
 hunt         = "hunt" , name , "from" , sum , "to" , sum , [ "ends" , "in" , number ] , ":" , body ;
 repeat       = "repeat" , expression , ":" , body ;
-if           = "if" , expression , ":" , ( body | inline , "else" , ":" , body ) ;
+if           = "if" , expression , ":" , ( body | closed , "else" , ":" , body ) ;
                (* the second form is an if and its else on one line: if x > 5: show 1 else: show 2 *)
-inline       = { simple } , ( simple | inline loop ) ;
-               (* the statements before an else on the same line; the last one may open its own loop:
-                  if yes: repeat 1: show 1 else: show 2 *)
-inline loop  = ( "forever" , ":"
+closed       = { simple } , ( simple | closed loop ) ;
+               (* the statements before an else on the same line. Nothing in them is an if still waiting for
+                  its else, because an else always goes with the nearest if before it that has none yet:
+                  in if no: if yes: show 1 else: show 2 the else belongs to if yes, so it prints nothing *)
+closed loop  = ( "forever" , ":"
                | "hunt" , name , "from" , sum , "to" , sum , [ "ends" , "in" , number ] , ":"
-               | "repeat" , expression , ":"
-               | "if" , expression , ":" ) , inline ;
-               (* an inner loop's statements stop at the else; the else then goes with the nearest if before
-                  it that has none yet, so in if a: if b: show 1 else: show 2 it belongs to if b *)
+               | "repeat" , expression , ":" ) , closed
+               | "if" , expression , ":" , closed , "else" , ":" , closed ;
+               (* if yes: repeat 1: show 1 else: show 2 ; if a: if b: show 1 else: show 2 else: show 3 *)
 else part    = "else" , ":" , body ;
                (* an else at the start of a line belongs to the if just before it in the same block, which
                   must not have an else yet *)

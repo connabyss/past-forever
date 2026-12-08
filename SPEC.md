@@ -95,7 +95,7 @@ except `^`, which reads right to left (`2 ^ 3 ^ 2` is `2 ^ 9`). A leading minus 
 - **`^`**, the power, by what is on top:
   - a number written right there, from 0 to 64, on top of anything: written out as multiplying (`x ^ 5` is
     `x × x × x × x × x`, and `3 ^ 5` is `3 × 3 × 3 × 3 × 3`), so the size limits below don't apply to it. A
-    written number over 64 on top of a name is an error; this looks at how the program is written, so
+    written number over 64 on top of anything with a name in it is an error (`x ^ 65`, and `(x + 1) ^ 65` too); this looks at how the program is written, so
     `x ^ (64 + 1)` is worked out as a power like any other;
   - any other whole number on top of a number (a written one over 64, or one that is worked out, like
     `(63 + 1)`): the exact power, unless the answer would have more than about 2,500 digits.
@@ -117,7 +117,8 @@ except `^`, which reads right to left (`2 ^ 3 ^ 2` is `2 ^ 9`). A leading minus 
   away is an ordinary whole number and it comes off the end (`(forever + 3) − 2` is `forever + 1`). There is no step
   just before forever, so `forever − 1` is an error; a count can't go below 0 (after `count n = 3`, `n − 5` is an error, while `3 − 5` on plain numbers is -2); and a count past
   forever can't be taken away at all, because n + forever is forever for every whole number n, so `forever − forever`
-  has no one answer (an error that says so). Counts can't be divided or raised to a power. **Tested**; the
+  has no one answer (an error that says so). Counts can't be divided. A small written power works on a count, because it is written out as multiplying
+  (`forever ^ 2` is `forever × forever`); any other power of a count, like `forever ^ (1 + 1)`, is an error. **Tested**; the
   ordinal laws themselves are textbook.
 - `yes` and `no` are not numbers: adding one is an error.
 
