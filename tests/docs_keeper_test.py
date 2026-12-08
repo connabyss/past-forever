@@ -3,6 +3,7 @@ and past-forever. Runs under pytest, or by itself: python tests/<this file>."""
 
 import importlib.util
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -482,6 +483,18 @@ def test_config_files_in_this_repo_load():
     assert data["docs"] and isinstance(data["versions"], list)
     for rule in data["versions"]:
         assert dk.read_version(HERE.parent, rule["source"]), rule["source"]
+
+
+def test_the_report_issue_the_bots_app_opened_is_still_its_own():
+    os.environ["KEEPER_BOT_LOGIN"] = "connabyss-bots[bot]"
+    try:
+        mine = {"number": 3, "state": "open", "user": {"login": "connabyss-bots[bot]"},
+                "body": dk.ISSUE_MARK.format("ab") + "\nlist"}
+        fake = FakeGitHub(issues=[mine])
+        with_fake(fake, lambda: dk.publish_issue("me/x", "a" * 40, "me", []))
+    finally:
+        del os.environ["KEEPER_BOT_LOGIN"]
+    assert any(d and d.get("state") == "closed" for a, d in fake.calls)  # nothing left to report: it closes its own
 
 
 if __name__ == "__main__":
