@@ -153,13 +153,10 @@ node tests/certify_gen.js 300 2027 | python3 tests/certify.py   # the independen
 
 No clone needed to run your own program: `npx past-forever my_program.forever --why`. Save programs as `.forever`
 (any name runs, and the examples' `.txt` still works). For colors in VS Code, the extension is in
-[editors/vscode/](editors/vscode/). Until it's in the extension stores, build and install it yourself:
-
-```
-cd editors/vscode
-npx @vscode/vsce package
-code --install-extension past-forever-0.1.0.vsix
-```
+[editors/vscode/](editors/vscode/): install **Past Forever** from the
+[VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=connabyss.past-forever) or
+[Open VSX](https://open-vsx.org/extension/connabyss/past-forever) (for VSCodium, Cursor and others), or run
+`code --install-extension connabyss.past-forever`.
 
 The playground is one file, [docs/index.html](docs/index.html), and the piano roll is [docs/sing.html](docs/sing.html). Rebuild both
 with `python3 page/build.py`. `node tests/sing.js` checks the piano roll in a browser (it needs Playwright).
