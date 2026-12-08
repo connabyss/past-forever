@@ -139,6 +139,12 @@ check("attack_past_forever judges a loop here and sends nothing without submit",
   assert.strictEqual(lost.maybe_sent, true);
   assert.match(lost.note, /before sending again/);
   deaf.close();
+  // a clear no from GitHub is "not sent", never "maybe"
+  const no = http.createServer((req, res) => { res.writeHead(403, { "Content-Type": "application/json" }); res.end('{"message":"nope"}'); });
+  await new Promise((ok) => no.listen(0, "127.0.0.1", ok));
+  const refused = await attack(loop, { api: `http://127.0.0.1:${no.address().port}`, token: "t0k", ledger: ledger + "6", judge, now: t0 });
+  assert.ok(!refused.maybe_sent && /Not sent: GitHub said 403: nope/.test(refused.note));
+  no.close();
   n++; console.log("ok  two sends at once take one slot, and a lost answer says check before resending");
   server.close();
   console.log(`${n} mcp checks passed, 0 failures`);
