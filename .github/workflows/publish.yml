@@ -19,7 +19,9 @@ on:
 permissions:
   contents: read
 
-concurrency: publish
+concurrency:
+  group: publish-${{ inputs.tag || github.event.release.tag_name }}  # one run per version; other versions don't cancel it
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -56,6 +58,10 @@ jobs:
           version=$(node -p "require('./package.json').version")
           if npm view "past-forever@$version" version >/dev/null 2>&1; then
             echo "past-forever@$version is already on npm."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif ! npm view past-forever name >/dev/null 2>&1; then
+            # npm only lets a package that already exists trust this workflow, so the first publish is by hand.
+            echo "::notice::past-forever isn't on npm yet. Publish it once by hand, then add this workflow as its trusted publisher."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Run the checks (no install needed; they use only Node)
