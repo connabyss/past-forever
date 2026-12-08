@@ -225,6 +225,7 @@ check("only Night Clerk's attacks count as run by the house; a typed name is the
   const last = JSON.parse(fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").pop());
   assert.deepStrictEqual([last.ai, last.aiBy], [null, "house"]);
   assert.strictEqual(last.who, "night-clerk-bite[bot]");
+  assert.ok(!fs.readFileSync(path.join(dir, "out", "comment.md"), "utf8").includes("Your card")); // no card for the house
   // an ordinary account spelled like the cleaned bot login is a person, not the house
   assert.deepStrictEqual(summarize([{ n: 4, who: "night-clerk-bitebot", src: "show 1", verdict: "held" }], {}).top.map((p) => p.who), ["night-clerk-bitebot"]);
   // someone typing "no AI named" doesn't land in the row for attacks that named nobody

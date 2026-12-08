@@ -140,12 +140,9 @@ function comment(rec, j, who) {
     "",
     `Attack ${rec.n}. [The board](https://github.com/${REPO}/blob/main/siege/README.md) · [try another](https://github.com/${REPO}/issues/new?template=siege.yml)`,
     "",
-    "Your card, for your own README:",
-    "",
-    fence + "markdown",
-    `[![I laid siege to Past Forever](${card})](https://github.com/${REPO}/blob/main/siege/README.md)`,
-    fence,
-    "",
+    // the house isn't a person on the board, so it gets no card
+    ...(who === HOUSE_BOT ? [] : ["Your card, for your own README:", "", fence + "markdown",
+      `[![I laid siege to Past Forever](${card})](https://github.com/${REPO}/blob/main/siege/README.md)`, fence, ""]),
     "<sub>Automatic. The engine is forever.js; the second checker is siege/check.py, plain Python that shares no code with it. No AI decides this.</sub>",
   );
   return lines.join("\n");
