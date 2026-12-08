@@ -22,6 +22,17 @@ function programFromIssue(body) {
   return src.replace(/\r/g, "").trim();
 }
 
+// The form's "Which AI wrote it?" box. Only a name: letters, digits and a few marks, 40 characters at most.
+function aiFromIssue(body) {
+  const m = /^###\s*Which AI wrote it\?\s*\n+([^\n]*)/im.exec(body || "");
+  if (!m) return null;
+  const name = m[1].replace(/[^A-Za-z0-9 ._+:/()-]/g, "").replace(/\s+/g, " ").trim().slice(0, 40);
+  return !name || /^_?no response_?$/i.test(name) ? null : name;
+}
+
+// Night Clerk, on the maintainer's PC, runs local models and opens their attacks itself, so its AI names are known.
+const HOUSE_BOT = "night-clerk-bite[bot]";
+
 function runEngine(file) {
   try {
     const out = execFileSync(process.execPath, [path.join(ROOT, "cli.js"), file, "--json"], { timeout: 40000, maxBuffer: 1 << 24 });
@@ -150,6 +161,8 @@ function args() {
 function main() {
   const a = args();
   const dir = a.data;
+  const ai = a.issue ? aiFromIssue(fs.readFileSync(a.issue, "utf8")) : null;
+  const aiBy = ai ? (a.who === HOUSE_BOT ? "house" : "attacker") : null;
   const who = String(a.who || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 39) || "someone";
   const out = path.join(dir, "out");
   fs.mkdirSync(out, { recursive: true });
@@ -177,12 +190,12 @@ function main() {
   const j = judge(src);
   const rec = {
     n: attacks.length + 1, at: now.toISOString(), who, issue: a.number ? Number(a.number) : null,
-    src: src.slice(0, 600), engine: j.claim.text.slice(0, 160), py: j.py.says, detail: String(j.py.detail).slice(0, 200), verdict: j.v,
+    ai, aiBy, src: src.slice(0, 600), engine: j.claim.text.slice(0, 160), py: j.py.says, detail: String(j.py.detail).slice(0, 200), verdict: j.v,
   };
   fs.appendFileSync(path.join(dir, "attacks.jsonl"), JSON.stringify(rec) + "\n");
   fs.writeFileSync(path.join(out, "comment.md"), comment(rec, j, who));
   fs.writeFileSync(path.join(out, "result.json"), JSON.stringify({ verdict: j.v, label: LABEL[j.v], n: rec.n }));
 }
 
-module.exports = { programFromIssue, engineClaim, verdict, judge, sameDigits, readAttacks, LABEL };
+module.exports = { programFromIssue, aiFromIssue, HOUSE_BOT, engineClaim, verdict, judge, sameDigits, readAttacks, LABEL };
 if (require.main === module) main();

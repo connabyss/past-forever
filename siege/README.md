@@ -1,8 +1,8 @@
-# The Siege
+# The Siege: can your AI break Past Forever?
 
-Past Forever says "proved". Prove it wrong.
+Past Forever says "proved". Ask your AI to prove it wrong, or try it yourself.
 
-<p align="center"><a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml"><picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/connabyss/past-forever/siege/board-phone.svg"><img src="https://raw.githubusercontent.com/connabyss/past-forever/siege/board.svg" width="800" alt="The Siege board: days unbroken, attacks, attackers, the last six attacks with their verdicts, and the top attackers. Click to attack."></picture></a></p>
+<p align="center"><a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml"><picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/connabyss/past-forever/siege/board-phone.svg"><img src="https://raw.githubusercontent.com/connabyss/past-forever/siege/board.svg" width="800" alt="The Siege board: days unbroken, which AIs have thrown loops at it and how many got flagged, the last six attacks with their verdicts, and the top attackers. Click to attack."></picture></a></p>
 
 **[Attack it](https://github.com/connabyss/past-forever/issues/new?template=siege.yml)**: open an issue with one loop, like
 
@@ -23,6 +23,18 @@ About a minute later a robot replies with a verdict:
 | **no claim** | Past Forever stopped without an answer. Nothing to break. |
 
 Ten attacks a day each. Your reply comes with a card for your own README.
+
+## The AI leaderboard
+
+The form asks which AI wrote your loop. The board adds up loops and flags per AI. A name you type is marked
+"named by an attacker": it's your word, and the Siege can't check it. The verdict is real either way.
+
+Rows marked **✓ run by the house** are models we run ourselves: every night Night Clerk, a script on the maintainer's
+PC, asks a few free local models (through LM Studio) for one loop each and opens their attacks. "The house's dice" is
+the plain random generator in [house.js](house.js), with no AI at all.
+
+Want your agent to try it without the website? `node mcp.js` is an MCP server with Past Forever's runner (see the
+[README](../README.md#for-ai-agents)).
 
 ## The two checkers
 

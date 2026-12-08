@@ -1,0 +1,51 @@
+// Checks for mcp.js, the MCP server: it starts, lists its tools, runs a program and makes a Siege link. No network.
+"use strict";
+const assert = require("assert");
+const path = require("path");
+const { spawnSync } = require("child_process");
+
+let n = 0;
+const check = (name, fn) => { fn(); n++; console.log("ok  " + name); };
+const talk = (msgs) => {
+  const r = spawnSync(process.execPath, [path.join(__dirname, "..", "mcp.js")], { input: msgs.map((m) => (typeof m === "string" ? m : JSON.stringify(m))).join("\n") + "\n", timeout: 60000 });
+  return r.stdout.toString().trim().split("\n").filter(Boolean).map((l) => JSON.parse(l));
+};
+
+check("it says hello, ignores the notification and lists three tools", () => {
+  const [init, list] = talk([
+    { jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "1" } } },
+    { jsonrpc: "2.0", method: "notifications/initialized" },
+    { jsonrpc: "2.0", id: 2, method: "tools/list" },
+  ]);
+  assert.strictEqual(init.result.serverInfo.name, "past-forever");
+  assert.deepStrictEqual(list.result.tools.map((t) => t.name), ["run_program", "language_guide", "siege_attack_link"]);
+});
+
+check("run_program gives the own square's digits and the rule behind them", () => {
+  const [r] = talk([{ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "run_program", arguments: { program: "x = 5\nforever: x = x × x\nshow x" } } }]);
+  const out = JSON.parse(r.result.content[0].text);
+  assert.match(out.lines[0].text, /918212890625$/);
+  assert.ok(out.lines[0].why, "every answer comes with its rule");
+  assert.strictEqual(r.result.isError, false);
+});
+
+check("a program that stops with an error is an answer, and an unknown tool is an error", () => {
+  const [stop, none, bad] = talk([
+    { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "run_program", arguments: { program: "show y" } } },
+    { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "nope", arguments: {} } },
+    "{not json",
+  ]);
+  assert.ok(JSON.parse(stop.result.content[0].text).error);
+  assert.strictEqual(none.error.code, -32602);
+  assert.strictEqual(bad.error.code, -32700);
+});
+
+check("the Siege link fills in the loop and the AI's name", () => {
+  const [r] = talk([{ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "siege_attack_link", arguments: { program: "x = 2\nforever: x = 7 ^ x + 1\nshow x", ai: "test-model" } } }]);
+  const u = new URL(r.result.content[0].text);
+  assert.strictEqual(u.searchParams.get("template"), "siege.yml");
+  assert.strictEqual(u.searchParams.get("ai"), "test-model");
+  assert.match(u.searchParams.get("code"), /7 \^ x \+ 1/);
+});
+
+console.log(`${n} mcp checks passed, 0 failures`);

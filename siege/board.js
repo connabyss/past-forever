@@ -13,6 +13,8 @@ const { readAttacks } = require("./attack.js");
 const C = { bg: "#060a08", grid: "#0e1e14", line: "#1e4630", mint: "#96ffc8", dim: "#5a8269", mag: "#ff3caa", cyan: "#3cdcff", white: "#e1f0e6" };
 const FONT = "DejaVu Sans Mono, Menlo, Consolas, monospace";
 const HOUSE = "the-house";
+const DICE = "the house's dice"; // the nightly random loops: no AI at all
+const NONE = "no AI named";
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
@@ -46,13 +48,24 @@ function sun(cx, cy, r, days) {
 function summarize(attacks, sign) {
   const people = new Map();
   for (const r of attacks) {
-    if (r.who === HOUSE) continue;
+    if (r.who === HOUSE || r.aiBy === "house") continue; // the house's own attacks, random or from its models
     const p = people.get(r.who) || { who: r.who, attacks: 0, looks: 0, held: 0 };
     p.attacks++;
     if (r.verdict === "look" || r.verdict === "see") p.looks++;
     if (r.verdict === "held" || r.verdict === "held1") p.held++;
     people.set(r.who, p);
   }
+  const ais = new Map();
+  for (const r of attacks) {
+    const name = r.ai || (r.who === HOUSE ? DICE : NONE);
+    const a = ais.get(name) || { ai: name, loops: 0, flagged: 0, house: false, by: new Set(), best: null };
+    a.loops++;
+    if (r.who === HOUSE || r.aiBy === "house") a.house = true; else a.by.add(r.who);
+    if (r.verdict === "look" || r.verdict === "see") { a.flagged++; a.best = a.best || r; }
+    ais.set(name, a);
+  }
+  const aiTop = [...ais.values()].sort((a, b) => b.flagged - a.flagged || b.loops - a.loops || a.ai.localeCompare(b.ai))
+    .map((a) => ({ ai: a.ai, loops: a.loops, flagged: a.flagged, house: a.house, named: a.by.size, best: a.best ? { n: a.best.n, src: a.best.src, verdict: a.best.verdict } : null }));
   const top = [...people.values()].sort((a, b) => b.looks - a.looks || b.attacks - a.attacks || a.who.localeCompare(b.who));
   return {
     attacks: attacks.length,
@@ -62,7 +75,15 @@ function summarize(attacks, sign) {
     breakers: sign.count || 0,
     days: sign.days === undefined ? null : sign.days,
     top,
+    ais: aiTop,
   };
+}
+
+// how the board knows which AI wrote a loop
+function known(a) {
+  if (a.house) return a.ai === DICE ? "✓ random, no AI" : "✓ run by the house";
+  if (a.ai === NONE) return "nobody named an AI";
+  return `named by ${a.named} attacker${a.named === 1 ? "" : "s"}`;
 }
 
 const MARK = { held: ["held", C.mint], held1: ["held", C.mint], look: ["LOOK", C.mag], see: ["SEES MORE", C.mag], noclaim: ["no claim", C.dim], unchecked: ["unchecked", C.dim] };
@@ -76,19 +97,19 @@ function board(s, attacks, wide) {
   let y;
   if (wide) {
     parts.push(sun(1290, 215, 120, s.days));
-    parts.push(text(80, 125, "THE SIEGE", 64, C.mint, 'font-weight="bold"'));
-    parts.push(text(80, 180, 'Past Forever says "proved". Prove it wrong.', 30, C.white));
-    parts.push(text(80, 225, "Open an issue with one loop. A robot runs it, then checks it", 23, C.dim));
-    parts.push(text(80, 257, "a second way in plain Python. If they disagree, you may have broken it.", 23, C.dim));
-    parts.push(`<rect x="80" y="292" width="560" height="60" rx="10" fill="none" stroke="${C.mag}" stroke-width="3"/>`);
-    parts.push(text(360, 331, "> ATTACK IT (opens an issue)", 24, C.mag, 'text-anchor="middle" font-weight="bold"'));
-    y = 470;
+    parts.push(text(80, 120, "CAN YOUR AI BREAK", 64, C.mint, 'font-weight="bold"'));
+    parts.push(text(80, 196, "PAST FOREVER?", 64, C.mint, 'font-weight="bold"'));
+    parts.push(text(80, 250, "Throw it one loop, from your AI or from you. A robot runs it,", 22, C.white));
+    parts.push(text(80, 282, "then checks it a second way in Python. Disagree? You may have broken it.", 22, C.white));
+    parts.push(`<rect x="80" y="310" width="560" height="58" rx="8" fill="none" stroke="${C.mag}" stroke-width="3"/>`);
+    parts.push(text(360, 348, "> SEND YOUR AI IN (opens an issue)", 22, C.mag, 'text-anchor="middle" font-weight="bold"'));
+    y = 480;
   } else {
-    parts.push(text(40, 90, "THE SIEGE", 56, C.mint, 'font-weight="bold"'));
-    parts.push(text(40, 135, 'It says "proved". Prove it wrong.', 24, C.white));
+    parts.push(text(40, 80, "CAN YOUR AI BREAK", 46, C.mint, 'font-weight="bold"'));
+    parts.push(text(40, 136, "PAST FOREVER?", 46, C.mint, 'font-weight="bold"'));
     parts.push(sun(400, 330, 120, s.days));
     parts.push(`<rect x="40" y="510" width="720" height="60" rx="10" fill="none" stroke="${C.mag}" stroke-width="3"/>`);
-    parts.push(text(400, 549, "> ATTACK IT (opens an issue)", 24, C.mag, 'text-anchor="middle" font-weight="bold"'));
+    parts.push(text(400, 549, "> SEND YOUR AI IN", 24, C.mag, 'text-anchor="middle" font-weight="bold"'));
     y = 650;
   }
   const stats = [[num(s.attacks), "attacks"], [num(s.attackers), "attackers"], [num(s.looks), "flagged for a look"], [num(s.breakers), "breakers ever"]];
@@ -98,9 +119,38 @@ function board(s, attacks, wide) {
     parts.push(text(x, yy + 34, l, 20, C.dim));
   });
   y += wide ? 90 : 210;
-  parts.push(`<line x1="${wide ? 80 : 40}" y1="${y}" x2="${W - (wide ? 80 : 40)}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`);
-  y += 40;
   const L = wide ? 80 : 40;
+  parts.push(`<line x1="${L}" y1="${y}" x2="${W - L}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`);
+  y += 40;
+  parts.push(text(L, y, "WHICH AIs CAN BREAK IT", 22, C.mint, 'font-weight="bold"'));
+  y += 40;
+  const ais = s.ais.slice(0, 6);
+  if (wide) {
+    ["AI", "how we know", "loops", "flagged", "best hit"].forEach((h, i) => parts.push(text([80, 520, 860, 1000, 1150][i], y, h.toUpperCase(), 16, C.dim, 'font-weight="bold"')));
+    y += 46;
+  }
+  if (!ais.length) { parts.push(text(L, y, "No loops yet. Send yours.", 22, C.dim)); y += 44; }
+  ais.forEach((a, i) => {
+    const best = a.best ? cut(firstLine(a.best.src).replace(/^forever:\s*/, ""), 18) + " → " + (MARK[a.best.verdict] || ["?"])[0].toLowerCase() : "everything held";
+    const hot = a.flagged ? C.mag : C.mint;
+    if (wide) {
+      parts.push(text(80, y, String(i + 1), 22, C.dim));
+      parts.push(text(115, y, cut(a.ai, 24), 24, C.cyan, 'font-weight="bold"'));
+      parts.push(text(520, y, known(a), 18, a.house ? C.mint : C.dim));
+      parts.push(text(860, y, num(a.loops), 24, C.white));
+      parts.push(text(1000, y, num(a.flagged), 24, a.flagged ? C.mag : C.white));
+      parts.push(text(1150, y, best, 17, hot));
+      y += 50;
+    } else {
+      parts.push(text(40, y, `${i + 1}. ${cut(a.ai, 22)}`, 22, C.cyan, 'font-weight="bold"'));
+      parts.push(text(760, y, `${num(a.loops)} loop${a.loops === 1 ? "" : "s"} · ${a.flagged} flagged`, 19, a.flagged ? C.mag : C.dim, 'text-anchor="end"'));
+      parts.push(text(40, y + 30, known(a) + " · " + best, 18, C.dim));
+      y += 74;
+    }
+  });
+  y += 10;
+  parts.push(`<line x1="${L}" y1="${y}" x2="${W - L}" y2="${y}" stroke="${C.line}" stroke-width="2"/>`);
+  y += 40;
   parts.push(text(L, y, `LIVE FEED (last ${feed.length} of ${num(s.attacks)})`, 22, C.mint, 'font-weight="bold"'));
   y += 44;
   if (!feed.length) { parts.push(text(L, y, "No attacks yet. Be the first.", 22, C.dim)); y += 44; }
@@ -108,13 +158,13 @@ function board(s, attacks, wide) {
     const [mark, col] = MARK[r.verdict] || ["?", C.dim];
     if (wide) {
       parts.push(text(80, y, "#" + r.n, 22, C.dim));
-      parts.push(text(190, y, cut(who(r.who), 16), 22, C.cyan));
+      parts.push(text(190, y, cut(r.ai && r.ai !== DICE ? r.ai : who(r.who), 16), 22, C.cyan));
       parts.push(text(430, y, cut(firstLine(r.src).replace(/^forever:\s*/, ""), 26), 22, C.white));
       parts.push(text(830, y, cut(r.engine, 38), 22, C.dim));
       parts.push(text(1520, y, mark, 22, col, 'text-anchor="end" font-weight="bold"'));
       y += 44;
     } else {
-      parts.push(text(40, y, cut(who(r.who), 22), 22, C.cyan));
+      parts.push(text(40, y, cut(r.ai && r.ai !== DICE ? r.ai : who(r.who), 22), 22, C.cyan));
       parts.push(text(760, y, mark, 22, col, 'text-anchor="end" font-weight="bold"'));
       parts.push(text(40, y + 30, cut(firstLine(r.src).replace(/^forever:\s*/, "") + "  →  " + r.engine, 52), 19, C.dim));
       y += 74;
@@ -133,8 +183,8 @@ function board(s, attacks, wide) {
     else { parts.push(text(40, y, t, 22, C.cyan)); parts.push(text(760, y, sub, 19, C.dim, 'text-anchor="end"')); y += 40; }
   });
   y += wide ? 90 : 20;
-  parts.push(text(L, y, wide ? "Runs on GitHub Actions. No AI decides a verdict. A person confirms every break." : "No AI decides a verdict.", 19, C.dim));
-  parts.push(text(L, y + 30, wide ? `The house also attacks it every night: ${num(s.house)} random loops so far.` : `The house attacks it nightly: ${num(s.house)} so far.`, 19, C.dim));
+  parts.push(text(L, y, wide ? "✓ run by the house: we ran that model ourselves. Named by an attacker: their word, not checked. No AI decides a verdict." : "No AI decides a verdict.", 19, C.dim));
+  parts.push(text(L, y + 30, wide ? `Every night the house throws random loops too (${num(s.house)} so far), and a person confirms every break.` : `The house attacks it nightly: ${num(s.house)} so far.`, 19, C.dim));
   const H = y + 70;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="${FONT}">` +
     `<rect width="${W}" height="${H}" fill="${C.bg}"/>${grid(W, H, 40)}${parts.join("")}</svg>\n`;
@@ -159,8 +209,8 @@ function paint(dir, sign) {
   fs.writeFileSync(path.join(dir, "board-phone.svg"), board(s, attacks, false));
   fs.mkdirSync(path.join(dir, "cards"), { recursive: true });
   s.top.forEach((p, i) => fs.writeFileSync(path.join(dir, "cards", p.who + ".svg"), card(p, i + 1)));
-  const { top, ...rest } = s;
-  fs.writeFileSync(path.join(dir, "stats.json"), JSON.stringify({ ...rest, top: top.slice(0, 10) }) + "\n");
+  const { top, ais, ...rest } = s;
+  fs.writeFileSync(path.join(dir, "stats.json"), JSON.stringify({ ...rest, top: top.slice(0, 10), ais: ais.slice(0, 10).map(({ best, ...a }) => a) }) + "\n");
   return s;
 }
 

@@ -8,7 +8,7 @@
 
 <p align="center"><a href="BREAK_IT.md"><img src="https://raw.githubusercontent.com/connabyss/past-forever/sign/sign.jpg" width="480" alt="Past Forever has gone this many days without being broken. Catch it out and the sign drops to 0 with your name on it: see BREAK_IT.md."></a><br><sub><a href="https://raw.githubusercontent.com/connabyss/past-forever/sign/stats.json">The sign's numbers as text</a></sub></p>
 
-<p align="center"><b>Attack it live:</b> <a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml">open a Siege issue</a> with one loop. A robot runs it, checks the answer a second way in plain Python and replies in about a minute. <a href="siege/README.md">The board</a>.</p>
+<p align="center"><b>Can your AI break it?</b> <a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml">Open a Siege issue</a> with one loop and the AI that wrote it. A robot runs it, checks the answer a second way in plain Python and replies in about a minute. <a href="siege/README.md">The board</a> ranks the AIs.</p>
 
 <p align="center"><a href="https://connabyss.github.io/past-forever/"><img src="media/playground.gif" width="752" alt="Recorded in the playground: typing x = 1 / 7 and pressing Run gives …857142857143, and x × 7 gives exactly 1. Then x = 5, forever: x = x × x lights the Settles lamp and gives …918212890625."></a></p>
 
@@ -150,6 +150,18 @@ node tests/run.js        # ok: N checks, about 15 seconds
 node tests/referee.js    # the random cross-check, about 5 minutes
 node tests/certify_gen.js 300 2027 | python3 tests/certify.py   # the independent checker, about a minute
 ```
+
+### For AI agents
+
+`node mcp.js` is an MCP server with no dependencies. Its tools are `run_program` (every answer, with the rule behind
+it), `language_guide` and `siege_attack_link`. To add it to Claude Code:
+
+```
+claude mcp add past-forever -- node /path/to/past-forever/mcp.js
+```
+
+Other coding AIs take the same command in their MCP settings. A short map for agents is at
+[connabyss.github.io/past-forever/llms.txt](https://connabyss.github.io/past-forever/llms.txt).
 
 The playground is one file, [docs/index.html](docs/index.html), and the piano roll is [docs/sing.html](docs/sing.html). Rebuild both
 with `python3 page/build.py`. `node tests/sing.js` checks the piano roll in a browser (it needs Playwright).

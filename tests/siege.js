@@ -6,7 +6,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const { programFromIssue, verdict, engineClaim, judge, sameDigits } = require("../siege/attack.js");
+const { programFromIssue, aiFromIssue, verdict, engineClaim, judge, sameDigits } = require("../siege/attack.js");
 const { summarize, board, card } = require("../siege/board.js");
 const { generator, houseIssue, main: houseMain } = require("../siege/house.js");
 
@@ -136,6 +136,7 @@ check("the house doesn't throw the same open gap at it twice", () => {
   execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "house.js"), dir, "30", "4"]);
   const recs = fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).slice(1);
   assert.ok(!recs.some((r) => /^x = N\nforever: x = x \^ x \+ N\nshow x$/.test(r.src.replace(/\d+/g, "N"))));
+  assert.ok(recs.every((r) => r.ai === "the house's dice" && r.aiBy === "house")); // random loops, no AI
 });
 
 check("re-running an issue already on the ledger keeps its first verdict", () => {
@@ -188,6 +189,32 @@ check("a night with a disagreement writes the house issue for it", () => {
   const issue = fs.readFileSync(path.join(dir, "out", "house_issue.md"), "utf8");
   assert.match(issue, /^Attack 1: /m);
   assert.ok(!/#\d/.test(issue.replace(/\(https?:[^)]*\)/g, "")));
+});
+
+check("the form's AI box gives a short plain name, or none", () => {
+  const form = (ai) => "### Your loop\n\n```text\nx = 5\nshow x\n```\n\n### Which AI wrote it?\n\n" + ai + "\n";
+  assert.strictEqual(aiFromIssue(form("claude-opus-5-5")), "claude-opus-5-5");
+  assert.strictEqual(aiFromIssue(form("_No response_")), null);
+  assert.strictEqual(aiFromIssue(form("<img src=x onerror=alert(1)> GPT")), "img srcx onerroralert(1) GPT");
+  assert.strictEqual(aiFromIssue(form("a".repeat(90))).length, 40);
+  assert.strictEqual(aiFromIssue("```\nx = 5\n```"), null);
+});
+
+check("only Night Clerk's attacks count as run by the house; a typed name is the attacker's word", () => {
+  const dir = path.join(tmp, "ai");
+  fs.mkdirSync(dir, { recursive: true });
+  const body = path.join(tmp, "bodyai.md");
+  fs.writeFileSync(body, "```\nx = 5\nforever: x = x × x\nshow x\n```\n\n### Which AI wrote it?\n\ngpt-oss-20b\n");
+  const run = (who, number) => execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "attack.js"), "--issue", body, "--who", who, "--number", number, "--data", dir]);
+  run("night-clerk-bite[bot]", "1");
+  run("someone", "2");
+  const recs = fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepStrictEqual(recs.map((r) => [r.ai, r.aiBy]), [["gpt-oss-20b", "house"], ["gpt-oss-20b", "attacker"]]);
+  const s = summarize(recs, {});
+  assert.deepStrictEqual(s.ais.map((a) => [a.ai, a.loops, a.house, a.named]), [["gpt-oss-20b", 2, true, 1]]);
+  assert.deepStrictEqual(s.top.map((p) => p.who), ["someone"]); // the house's models aren't people on the board
+  const svg = board(s, recs, true);
+  assert.ok(svg.includes("WHICH AIs CAN BREAK IT") && svg.includes("gpt-oss-20b") && svg.includes("run by the house"));
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });
