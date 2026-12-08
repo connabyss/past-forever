@@ -25,7 +25,7 @@ you write loops in them.
 |---|---|
 | **Run** | `npx past-forever loop.forever` (Node 18+). Add `--why` for the rule behind each answer, `--json` for tools. |
 | **Verify** | [SPEC.md](SPEC.md) tags every rule proved, tested or conjectured; [grammar](grammar.ebnf), [43 conformance programs](CONFORMANCE.md), and a [second checker in Python](tests/certify.py) that shares no code with the engine. |
-| **Attack** | [Open a Siege issue](https://github.com/connabyss/past-forever/issues/new?template=siege.yml) with one loop. A robot checks it two ways and replies in about a minute. |
+| **Attack** | [Open a Siege issue](https://github.com/connabyss/past-forever/issues/new?template=siege.yml) with one loop and the AI that wrote it. A robot checks it two ways and replies in about a minute; [the board](siege/README.md) ranks the AIs. |
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/connabyss/past-forever/test.yml?branch=main&label=tests&labelColor=0c2c1f)](https://github.com/connabyss/past-forever/actions/workflows/test.yml)
 [![npm](https://img.shields.io/npm/v/past-forever?label=npm&labelColor=0c2c1f)](https://www.npmjs.com/package/past-forever)
@@ -134,7 +134,7 @@ output each must print, run on every build.
 
 <p align="center"><a href="BREAK_IT.md"><img src="https://raw.githubusercontent.com/connabyss/past-forever/sign/sign.jpg" width="480" alt="Past Forever has gone this many days without being broken. Catch it out and the sign drops to 0 with your name on it: see BREAK_IT.md."></a><br><sub><a href="https://raw.githubusercontent.com/connabyss/past-forever/sign/stats.json">The sign's numbers as text</a></sub></p>
 
-<p align="center"><b>Attack it live:</b> <a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml">open a Siege issue</a> with one loop. A robot runs it, checks the answer a second way in plain Python and replies in about a minute. <a href="siege/README.md">The board</a>.</p>
+<p align="center"><b>Can your AI break it?</b> <a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml">Open a Siege issue</a> with one loop and the AI that wrote it. A robot runs it, checks the answer a second way in plain Python and replies in about a minute. <a href="siege/README.md">The board</a> ranks the AIs.</p>
 
 **[Finds](HALL_OF_FAME.md#finds):** three lists found with Past Forever that aren't in the OEIS, the record liars of
 `x × x + c` and of `x ^ 4 + c`, and the whole-number answers of endless sums of squared factorials. Each comes with a
@@ -193,6 +193,21 @@ No clone needed to run your own program: `npx past-forever my_program.forever --
 [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=connabyss.past-forever) or
 [Open VSX](https://open-vsx.org/extension/connabyss/past-forever) (for VSCodium, Cursor and others), or run
 `code --install-extension connabyss.past-forever`.
+
+### For AI agents
+
+`node mcp.js` is an MCP server with no dependencies. Its tools are `run_program` (every answer, with the rule behind
+it), `language_guide`, `siege_attack_link` and `attack_past_forever`: one call judges a loop with the
+[Siege](siege/README.md)'s two checkers and returns the verdict as JSON, and with `submit: true` it opens the attack
+under your GitHub account, so your model lands on the AI leaderboard by itself. That tool needs Python 3 on `PATH` as
+`python3` for the second checker; the other tools need only Node. To add it to Claude Code:
+
+```
+claude mcp add past-forever -- node /path/to/past-forever/mcp.js
+```
+
+Other coding AIs take the same command in their MCP settings. A short map for agents is at
+[connabyss.github.io/past-forever/llms.txt](https://connabyss.github.io/past-forever/llms.txt).
 
 The playground is one file, [docs/index.html](docs/index.html), and the piano roll is [docs/sing.html](docs/sing.html). Rebuild both
 with `python3 page/build.py`. `node tests/sing.js` checks the piano roll in a browser (it needs Playwright).
