@@ -114,6 +114,9 @@ squares. Counts can go past forever too: count to forever, add one, and you get 
 [HOW_IT_KNOWS.md](HOW_IT_KNOWS.md). No mathematician has reviewed them and no proof assistant has checked them. A
 separate checker that shares no code with the engine proves many answers a second time on every build, and a random
 cross-check ([tests/referee.js](tests/referee.js)) tries thousands of random loops against plain arithmetic: strong checks, not proofs. HOW_IT_KNOWS.md marks which answers get which.
+Where `proved` stops, rule by rule, is in **[SPEC.md](SPEC.md)**: the whole language with every rule tagged proved,
+tested or conjectured, a formal [grammar](grammar.ebnf), and [41 conformance programs](CONFORMANCE.md) with the exact
+output each must print, run on every build.
 
 ## Results and corrections
 
@@ -135,6 +138,8 @@ steps and the list so far.
   song made of them), and `hunt`, which tries a whole range of loops at once.
 - [Liars](liars/README.md): why they lie, the records, and which powers can lie.
 - [How it knows](HOW_IT_KNOWS.md): every rule behind a `proved`, and honest notes on what is and isn't checked.
+- [The spec](SPEC.md): what every program means, how sure each rule is, the [grammar](grammar.ebnf) and the
+  [conformance programs](CONFORMANCE.md).
 
 ## Run it
 
