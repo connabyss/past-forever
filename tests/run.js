@@ -631,6 +631,10 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   for (const f of ['cli.js', 'forever.js']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(cloneDir, f));
   const cloneHelp = cp.spawnSync(process.execPath, [path.join(cloneDir, 'cli.js'), '--help'], { encoding: 'utf8' });
   has(cloneHelp.stdout, 'use: node cli.js program.forever', 'cli: a clone under some node_modules folder still says node cli.js');
+  // a clone checked out at node_modules/past-forever itself has a .git folder, so it still says node cli.js
+  fs.mkdirSync(path.join(pkgDir, '.git'));
+  const gitHelp = cp.spawnSync(process.execPath, [path.join(pkgDir, 'cli.js'), '--help'], { encoding: 'utf8' });
+  has(gitHelp.stdout, 'use: node cli.js program.forever', 'cli: a clone at node_modules/past-forever (has .git) still says node cli.js');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
