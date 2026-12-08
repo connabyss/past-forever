@@ -155,6 +155,13 @@ function main() {
   fs.mkdirSync(out, { recursive: true });
   const attacks = readAttacks(dir);
   const now = new Date();
+  // a re-run for an issue already on the ledger keeps its first verdict: no second record, no quota spent
+  const seen = a.number ? attacks.find((r) => r.issue === Number(a.number)) : null;
+  if (seen) {
+    fs.writeFileSync(path.join(out, "comment.md"), `This issue was already judged as attack #${seen.n}: **${LABEL[seen.verdict] || seen.verdict}**. The board keeps that first verdict.\n\n<sub>Automatic.</sub>`);
+    fs.writeFileSync(path.join(out, "result.json"), JSON.stringify({ verdict: seen.verdict, label: LABEL[seen.verdict], n: seen.n }));
+    return;
+  }
   const today = attacks.filter((r) => r.who === who && r.at.slice(0, 10) === now.toISOString().slice(0, 10)).length;
   if (who !== "the-house" && today >= DAILY_LIMIT) {
     fs.writeFileSync(path.join(out, "comment.md"), `That's ${DAILY_LIMIT} attacks today, the most the Siege runs for one person in a day. It resets at midnight UTC: come back then.\n\n<sub>Automatic.</sub>`);

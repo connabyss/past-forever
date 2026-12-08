@@ -112,6 +112,10 @@ jobs:
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898828+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "siege: $(cat stats.json)"
+          # a retry of this job after its push already landed: same files, so skip the push and go on to the verdict
+          if git fetch -q --depth 1 origin siege 2>/dev/null && [ "$(git rev-parse FETCH_HEAD^{tree})" = "$(git rev-parse HEAD^{tree})" ]; then
+            echo "Already published."; exit 0
+          fi
           # replace the branch only if it is still the commit the judge read (empty: it didn't exist yet)
           git push -q --force-with-lease="siege:$(cat ../out/base.txt)" origin siege
       - name: Post the verdict

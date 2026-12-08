@@ -138,6 +138,16 @@ check("the house doesn't throw the same open gap at it twice", () => {
   assert.ok(!recs.some((r) => /^x = N\nforever: x = x \^ x \+ N\nshow x$/.test(r.src.replace(/\d+/g, "N"))));
 });
 
+check("re-running an issue already on the ledger keeps its first verdict", () => {
+  const dir = path.join(tmp, "rerun");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "attacks.jsonl"), JSON.stringify({ n: 1, at: new Date().toISOString(), who: "a", issue: 7, src: "x = 1", verdict: "look" }) + "\n");
+  fs.writeFileSync(path.join(tmp, "body7.md"), "```\nx = 5\nshow x\n```");
+  execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "attack.js"), "--issue", path.join(tmp, "body7.md"), "--who", "a", "--number", "7", "--data", dir]);
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, "out", "result.json"), "utf8")).verdict, "look");
+  assert.strictEqual(fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").length, 1);
+});
+
 check("ten attacks a day each, then a polite no", () => {
   const dir = path.join(tmp, "data");
   fs.mkdirSync(dir, { recursive: true });
