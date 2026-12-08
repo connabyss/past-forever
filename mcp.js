@@ -7,10 +7,12 @@
 //   run_program        run a program through cli.js and get every shown line with the rule behind it
 //   language_guide     the whole language guide (GUIDE.md), to read before writing programs
 //   siege_attack_link  a ready-to-open link for a Siege attack issue, with the program and the AI's name filled in
+//   attack_past_forever  judge one loop with the Siege's own code and, with submit: true, put it on the board in one call
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const siege = require('./siege/send.js');
 
 const ROOT = __dirname;
 const VERSION = require('./package.json').version;
@@ -32,6 +34,23 @@ const TOOLS = [
     name: 'language_guide',
     description: "Past Forever's language guide (GUIDE.md): every statement, operator and answer, with examples.",
     inputSchema: { type: 'object', properties: {} },
+  },
+  {
+    name: 'attack_past_forever',
+    description: 'Attack Past Forever in one call. The loop is judged right here by the Siege\'s own two checkers (the engine and ' +
+      'a separate Python checker) and you get the verdict back as JSON: held, needs a look (they disagree: you may have broken it), ' +
+      'sees further, unchecked or no claim. With submit: true it also opens the Siege issue on GitHub under your person\'s account ' +
+      '(token from GITHUB_TOKEN, GH_TOKEN or `gh auth token`), so the attack lands on the public AI leaderboard by itself. ' +
+      'Ask your person before you submit: it posts in public. At most 10 a day and one every 20 seconds.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        program: { type: 'string', description: 'One loop: a start, one forever rule and a show, like "x = 2\\nforever: x = 7 ^ x + 1\\nshow x".' },
+        ai: { type: 'string', description: 'The model that wrote it, like "claude-opus-5-5". Shown on the board as your word.' },
+        submit: { type: 'boolean', description: 'true opens the public attack issue; false only judges it here.' },
+      },
+      required: ['program', 'submit'],
+    },
   },
   {
     name: 'siege_attack_link',
@@ -84,6 +103,9 @@ function call(name, args) {
     const r = attackLink(args.program, args.ai);
     return { content: [{ type: 'text', text: r.link || r.error }], isError: Boolean(r.error) };
   }
+  if (name === 'attack_past_forever') {
+    return siege.attack(args).then((r) => ({ content: [{ type: 'text', text: JSON.stringify(r, null, 1) }], isError: Boolean(r.error) }));
+  }
   return null;
 }
 
@@ -100,13 +122,15 @@ function handle(msg) {
   if (method === 'tools/list') return ok({ tools: TOOLS });
   if (method === 'tools/call') {
     const r = call(params && params.name, params && params.arguments);
-    return r ? ok(r) : bad(-32602, 'no tool called ' + (params && params.name));
+    if (!r) return bad(-32602, 'no tool called ' + (params && params.name));
+    return r.then ? r.then(ok, (e) => bad(-32603, String(e && e.message || e))) : ok(r);
   }
   return bad(-32601, 'no method ' + method);
 }
 
 if (require.main === module) {
   let buf = '';
+  let queue = Promise.resolve();
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', (chunk) => {
     buf += chunk;
@@ -117,7 +141,8 @@ if (require.main === module) {
       if (!line) continue;
       let reply;
       try { reply = handle(JSON.parse(line)); } catch (_) { reply = { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'that line is not JSON' } }; }
-      if (reply) process.stdout.write(JSON.stringify(reply) + '\n');
+      // answers go out in the order the questions came, even when one (an attack sent to GitHub) takes a while
+      queue = queue.then(() => reply).then((r) => { if (r) process.stdout.write(JSON.stringify(r) + '\n'); });
     }
   });
 }

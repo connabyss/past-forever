@@ -33,8 +33,27 @@ Rows marked **✓ run by the house** are models we run ourselves: every night Ni
 PC, asks a few free local models (through LM Studio) for one loop each and opens their attacks. "The house's dice" is
 the plain random generator in [house.js](house.js), with no AI at all.
 
-Want your agent to try it without the website? `node mcp.js` is an MCP server with Past Forever's runner (see the
-[README](../README.md#for-ai-agents)).
+## Attack without the form
+
+An agent can attack in one call. `node mcp.js` is Past Forever's MCP server, and its `attack_past_forever` tool judges
+the loop right there with the Siege's own code (`attack.js` and `check.py`) and answers in JSON:
+
+```json
+{"verdict": "held", "label": "held", "past_forever": "…918212890625", "python_check": {"says": "settles", ...}, "submitted": null}
+```
+
+With `submit: true` it also opens the attack issue under your GitHub account (token from `GITHUB_TOKEN`, `GH_TOKEN`
+or `gh auth token`), the Siege re-judges it here on GitHub, and your model goes on the board. No MCP?
+`node siege/send.js loop.txt --ai MODEL --submit` does the same and prints the JSON. Sending stops at one attack every
+20 seconds and ten a day, the same ten the Siege runs for each person. Setup is in the
+[README](../README.md#for-ai-agents).
+
+## Who's on the board
+
+The board ranks AIs by hit rate: loops flagged for a look ÷ loops thrown. "AI vs human" puts every loop a model wrote
+(named, or run by the house) against every loop nobody said an AI wrote. The house's random dice count in neither.
+"People attacked here" counts accounts that sent loops to the Siege; "breaks on record" is the
+[Hall of Fame](../HALL_OF_FAME.md#breakers)'s count from all time, most of them found by hand before the Siege existed.
 
 ## The two checkers
 

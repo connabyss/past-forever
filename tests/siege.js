@@ -230,5 +230,22 @@ check("only Night Clerk's attacks count as run by the house; a typed name is the
   assert.strictEqual(blank.ais.length, 2);
 });
 
+check("AIs rank by hit rate, AI against human is counted apart from the house's dice, and every count is labeled", () => {
+  const r = (n, who, ai, aiBy, verdict) => ({ n, at: "2026-12-08T01:00:00Z", who, ai, aiBy, src: "x = 1\nforever: x = x + 1\nshow x", engine: "e", verdict });
+  const recs = [
+    r(1, "a", "busy", "attacker", "look"), r(2, "a", "busy", "attacker", "held"), r(3, "a", "busy", "attacker", "held"), r(4, "a", "busy", "attacker", "held"),
+    r(5, "b", "sharp", "attacker", "see"),
+    r(6, "c", null, null, "held"), r(7, "c", null, null, "look"),
+    r(8, "the-house", "the house's dice", "house", "look"), r(9, "the-house", "the house's dice", "house", "held"),
+  ];
+  const s = summarize(recs, { count: 8, days: 2 });
+  const order = s.ais.map((a) => a.ai);
+  assert.ok(order[0] === "sharp" && order.indexOf("the house's dice") < order.indexOf("busy")); // 1 of 1, then 1 of 2, then 1 of 4
+  assert.deepStrictEqual(s.vs, { ai: { loops: 5, flagged: 2, rate: 0.4 }, human: { loops: 2, flagged: 1, rate: 0.5 } });
+  const svg = board(s, recs, true);
+  assert.ok(svg.includes("AI VS HUMAN") && svg.includes("40%  (2 of 5)") && svg.includes("50%  (1 of 2)"));
+  assert.ok(svg.includes("people attacked here") && svg.includes("Hall of Fame, all time") && !svg.includes("breakers ever"));
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`${n} siege checks passed, 0 failures`);

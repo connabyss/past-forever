@@ -5,7 +5,9 @@
 > comes from a rule you can read with --why. Node 18+, no dependencies.
 
 Run a program: `node cli.js program.txt --why` (or `--json` for one JSON object). Agents can use `node mcp.js`, an
-MCP server with the tools run_program, language_guide and siege_attack_link.
+MCP server with the tools run_program, language_guide, siege_attack_link and attack_past_forever (judge a loop with
+the Siege's two checkers in one call, JSON back; submit: true puts it on the AI leaderboard). Without MCP:
+`node siege/send.js loop.txt --ai MODEL [--submit]` prints the same JSON.
 
 ## Read first
 

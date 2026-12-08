@@ -28,6 +28,9 @@
     "forever.js",
     "cli.js",
     "mcp.js",
+    "siege/attack.js",
+    "siege/check.py",
+    "siege/send.js",
     "examples/",
     "GUIDE.md",
     "HOW_IT_KNOWS.md"
