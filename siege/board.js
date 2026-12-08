@@ -13,6 +13,8 @@ const { readAttacks } = require("./attack.js");
 const C = { bg: "#060a08", grid: "#0e1e14", line: "#1e4630", mint: "#96ffc8", dim: "#5a8269", mag: "#ff3caa", cyan: "#3cdcff", white: "#e1f0e6" };
 const FONT = "DejaVu Sans Mono, Menlo, Consolas, monospace";
 const HOUSE = "the-house";
+const CLERK = "night-clerk-bitebot"; // Night Clerk's login after the ledger cleans it
+const isHouse = (r) => r.who === HOUSE || r.who === CLERK || r.aiBy === "house";
 const DICE = "the house's dice"; // the nightly random loops: no AI at all
 const NONE = "no AI named";
 
@@ -48,7 +50,7 @@ function sun(cx, cy, r, days) {
 function summarize(attacks, sign) {
   const people = new Map();
   for (const r of attacks) {
-    if (r.who === HOUSE || r.aiBy === "house") continue; // the house's own attacks, random or from its models
+    if (isHouse(r)) continue; // the house's own attacks, random or from its models
     const p = people.get(r.who) || { who: r.who, attacks: 0, looks: 0, held: 0 };
     p.attacks++;
     if (r.verdict === "look" || r.verdict === "see") p.looks++;
@@ -59,8 +61,9 @@ function summarize(attacks, sign) {
   for (const r of attacks) {
     const name = r.ai || (r.who === HOUSE ? DICE : NONE);
     // a model the house ran and the same name typed by people are two rows: one is known, the other is their word
-    const house = r.who === HOUSE || r.aiBy === "house";
-    const key = (house ? "h:" : "a:") + name;
+    const house = isHouse(r);
+    // a typed "no AI named" is still a name: missing names get their own key, not the label's text
+    const key = (house ? "h:" : "a:") + (r.ai ? "=" + r.ai : r.who === HOUSE ? "dice" : "none");
     const a = ais.get(key) || { ai: name, loops: 0, flagged: 0, held: 0, house, by: new Set(), best: null };
     a.loops++;
     if (!house) a.by.add(r.who);

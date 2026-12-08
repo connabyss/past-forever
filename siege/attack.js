@@ -162,7 +162,8 @@ function main() {
   const a = args();
   const dir = a.data;
   const ai = a.issue ? aiFromIssue(fs.readFileSync(a.issue, "utf8")) : null;
-  const aiBy = ai ? (a.who === HOUSE_BOT ? "house" : "attacker") : null;
+  // the house is known by who opened the issue, never by the name typed in it, so an unnamed Night Clerk attack is still the house's
+  const aiBy = a.who === HOUSE_BOT ? "house" : ai ? "attacker" : null;
   const who = String(a.who || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 39) || "someone";
   const out = path.join(dir, "out");
   fs.mkdirSync(out, { recursive: true });

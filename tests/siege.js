@@ -219,6 +219,15 @@ check("only Night Clerk's attacks count as run by the house; a typed name is the
   // a row whose loops didn't run is "nothing flagged", never "everything held"
   const stopped = summarize([{ n: 1, who: "b", ai: "X", aiBy: "attacker", src: "show y", verdict: "noclaim" }], {});
   assert.ok(board(stopped, [], true).includes("nothing flagged") && !board(stopped, [], true).includes("everything held"));
+  // Night Clerk is the house even when it leaves the AI box empty, so it never shows up as a person
+  fs.writeFileSync(body, "```\nx = 5\nforever: x = x × x\nshow x\n```\n");
+  run("night-clerk-bite[bot]", "3");
+  const last = JSON.parse(fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").pop());
+  assert.deepStrictEqual([last.ai, last.aiBy], [null, "house"]);
+  assert.deepStrictEqual(summarize([{ n: 4, who: "night-clerk-bitebot", src: "show 1", verdict: "held" }], {}).top, []);
+  // someone typing "no AI named" doesn't land in the row for attacks that named nobody
+  const blank = summarize([{ n: 5, who: "a", ai: "no AI named", aiBy: "attacker", verdict: "look" }, { n: 6, who: "b", verdict: "held" }], {});
+  assert.strictEqual(blank.ais.length, 2);
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

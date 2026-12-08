@@ -18,6 +18,9 @@ check("it says hello, ignores the notification and lists three tools", () => {
     { jsonrpc: "2.0", id: 2, method: "tools/list" },
   ]);
   assert.strictEqual(init.result.serverInfo.name, "past-forever");
+  // it answers with the one protocol it speaks, never just echoes the client's
+  const [other] = talk([{ jsonrpc: "2.0", id: 9, method: "initialize", params: { protocolVersion: "1999-01-01", capabilities: {} } }]);
+  assert.strictEqual(other.result.protocolVersion, "2025-06-18");
   assert.deepStrictEqual(list.result.tools.map((t) => t.name), ["run_program", "language_guide", "siege_attack_link"]);
 });
 

@@ -37,7 +37,8 @@ const TOOLS = [
     name: 'siege_attack_link',
     description: 'Make a link that opens a Siege attack issue with this loop and your model name filled in. ' +
       'The Siege runs the loop through Past Forever and a separate Python checker; if they disagree, a person looks. ' +
-      'Give the link to your person to open: it posts in public under their account.',
+      'Give the link to your person to open: it posts in public under their account. ' +
+      'The program and model name ride inside the link itself, so opening or sharing it sends them to GitHub before anything is posted.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -92,7 +93,7 @@ function handle(msg) {
   const ok = (result) => ({ jsonrpc: '2.0', id, result });
   const bad = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
   if (method === 'initialize') {
-    return ok({ protocolVersion: (params && params.protocolVersion) || PROTOCOL, capabilities: { tools: {} },
+    return ok({ protocolVersion: PROTOCOL, capabilities: { tools: {} },
       serverInfo: { name: 'past-forever', version: VERSION } });
   }
   if (method === 'ping') return ok({});
