@@ -2,7 +2,11 @@
 'use strict';
 const F = require('./forever.js'), fs = require('fs');
 const args = process.argv.slice(2), why = args.includes('--why'), json = args.includes('--json');
-const usage = 'use: node cli.js program.txt [--why] [--json] [--wav song.wav] [--set name=7 ...]\n     node cli.js - [--why] [--json]   (reads the program from stdin)\n     --json prints one JSON object: {"lines": [{"text", "why", "sing"?}], "error"}\n     --set fans=41 gives the program\'s  input fans  its number (a whole number, yes or no)';
+// Installed from npm (npx past-forever, or a past-forever command), there is no cli.js to type: name the real command.
+// npm's shims keep the command name in argv[1] on Mac/Linux; on Windows the .cmd shim runs cli.js from node_modules.
+const npmCopy = require('path').basename(process.argv[1] || '') !== 'cli.js' || __dirname.split(/[\\/]/).includes('node_modules');
+const cmd = npmCopy ? 'past-forever' : 'node cli.js', prog = npmCopy ? 'program.forever' : 'program.txt';
+const usage = 'use: ' + cmd + ' ' + prog + ' [--why] [--json] [--wav song.wav] [--set name=7 ...]\n     ' + cmd + ' - [--why] [--json]   (reads the program from stdin)\n     --json prints one JSON object: {"lines": [{"text", "why", "sing"?}], "error"}\n     --set fans=41 gives the program\'s  input fans  its number (a whole number, yes or no)';
 if (args.includes('--help') || args.includes('-h')) { console.log(usage); process.exit(0); }
 const wi = args.indexOf('--wav'), wavOut = wi >= 0 ? args[wi + 1] : null;
 // --set name=value, as many as the program has inputs; the values right after --set are not flags or the file
