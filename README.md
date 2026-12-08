@@ -2,11 +2,13 @@
 
 <sub>Read this in: [Tiếng Việt](docs/i18n/README.vi.md) · [Español](docs/i18n/README.es.md) · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [한국어](docs/i18n/README.ko.md)</sub>
 
-[![Tests](https://img.shields.io/github/actions/workflow/status/connabyss/past-forever/test.yml?branch=main&label=tests)](https://github.com/connabyss/past-forever/actions/workflows/test.yml)
-[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/connabyss/past-forever?label=openssf%20scorecard)](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever)
+[![Tests](https://img.shields.io/github/actions/workflow/status/connabyss/past-forever/test.yml?branch=main&label=tests&labelColor=0c2c1f)](https://github.com/connabyss/past-forever/actions/workflows/test.yml)
+[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/connabyss/past-forever?label=openssf%20scorecard&labelColor=0c2c1f)](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17428/badge)](https://www.bestpractices.dev/en/projects/17428)
 
 <p align="center"><a href="BREAK_IT.md"><img src="https://raw.githubusercontent.com/connabyss/past-forever/sign/sign.jpg" width="480" alt="Past Forever has gone this many days without being broken. Catch it out and the sign drops to 0 with your name on it: see BREAK_IT.md."></a><br><sub><a href="https://raw.githubusercontent.com/connabyss/past-forever/sign/stats.json">The sign's numbers as text</a></sub></p>
+
+<p align="center"><b>Attack it live:</b> <a href="https://github.com/connabyss/past-forever/issues/new?template=siege.yml">open a Siege issue</a> with one loop. A robot runs it, checks the answer a second way in plain Python and replies in about a minute. <a href="siege/README.md">The board</a>.</p>
 
 <p align="center"><a href="https://connabyss.github.io/past-forever/"><img src="media/playground.gif" width="752" alt="Recorded in the playground: typing x = 1 / 7 and pressing Run gives …857142857143, and x × 7 gives exactly 1. Then x = 5, forever: x = x × x lights the Settles lamp and gives …918212890625."></a></p>
 
