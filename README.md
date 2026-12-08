@@ -149,6 +149,10 @@ node tests/referee.js    # the random cross-check, about 5 minutes
 node tests/certify_gen.js 300 2027 | python3 tests/certify.py   # the independent checker, about a minute
 ```
 
+No clone needed to run your own program: `npx past-forever my_program.forever --why`. Save programs as `.forever`
+(any name runs, and the examples' `.txt` still works). For colors in VS Code, the extension is in
+[editors/vscode/](editors/vscode/).
+
 The playground is one file, [docs/index.html](docs/index.html), and the piano roll is [docs/sing.html](docs/sing.html). Rebuild both
 with `python3 page/build.py`. `node tests/sing.js` checks the piano roll in a browser (it needs Playwright).
 
