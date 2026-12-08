@@ -211,10 +211,14 @@ check("only Night Clerk's attacks count as run by the house; a typed name is the
   const recs = fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.deepStrictEqual(recs.map((r) => [r.ai, r.aiBy]), [["gpt-oss-20b", "house"], ["gpt-oss-20b", "attacker"]]);
   const s = summarize(recs, {});
-  assert.deepStrictEqual(s.ais.map((a) => [a.ai, a.loops, a.house, a.named]), [["gpt-oss-20b", 2, true, 1]]);
+  // the house's run and a person's typed name are separate rows, so a claim never borrows the house's check mark
+  assert.deepStrictEqual(s.ais.map((a) => [a.ai, a.loops, a.house, a.named]), [["gpt-oss-20b", 1, true, 0], ["gpt-oss-20b", 1, false, 1]]);
   assert.deepStrictEqual(s.top.map((p) => p.who), ["someone"]); // the house's models aren't people on the board
   const svg = board(s, recs, true);
-  assert.ok(svg.includes("WHICH AIs CAN BREAK IT") && svg.includes("gpt-oss-20b") && svg.includes("run by the house"));
+  assert.ok(svg.includes("WHICH AIs CAN BREAK IT") && svg.includes("run by the house") && svg.includes("named by 1 attacker"));
+  // a row whose loops didn't run is "nothing flagged", never "everything held"
+  const stopped = summarize([{ n: 1, who: "b", ai: "X", aiBy: "attacker", src: "show y", verdict: "noclaim" }], {});
+  assert.ok(board(stopped, [], true).includes("nothing flagged") && !board(stopped, [], true).includes("everything held"));
 });
 
 fs.rmSync(tmp, { recursive: true, force: true });

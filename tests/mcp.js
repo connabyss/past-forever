@@ -31,11 +31,12 @@ check("run_program gives the own square's digits and the rule behind them", () =
 
 check("a program that stops with an error is an answer, and an unknown tool is an error", () => {
   const [stop, none, bad] = talk([
-    { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "run_program", arguments: { program: "show y" } } },
+    { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "run_program", arguments: { program: "show 1\nshow y" } } },
     { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "nope", arguments: {} } },
     "{not json",
   ]);
   assert.ok(JSON.parse(stop.result.content[0].text).error);
+  assert.strictEqual(stop.result.isError, true);
   assert.strictEqual(none.error.code, -32602);
   assert.strictEqual(bad.error.code, -32700);
 });
@@ -46,6 +47,15 @@ check("the Siege link fills in the loop and the AI's name", () => {
   assert.strictEqual(u.searchParams.get("template"), "siege.yml");
   assert.strictEqual(u.searchParams.get("ai"), "test-model");
   assert.match(u.searchParams.get("code"), /7 \^ x \+ 1/);
+});
+
+check("a loop too long for the Siege is refused, not cut short", () => {
+  const [long, padded] = talk([
+    { jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "siege_attack_link", arguments: { program: "x = 1\nforever: x = x + " + "1".repeat(4100) + "\nshow x" } } },
+    { jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "siege_attack_link", arguments: { program: "\n".repeat(4000) + "x = 5\nforever: x = x × x\nshow x" } } },
+  ]);
+  assert.strictEqual(long.result.isError, true);
+  assert.match(new URL(padded.result.content[0].text).searchParams.get("code"), /^x = 5/);
 });
 
 console.log(`${n} mcp checks passed, 0 failures`);

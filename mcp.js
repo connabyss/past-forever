@@ -61,20 +61,28 @@ function runProgram(program) {
   }
 }
 
+// The Siege takes 4,000 characters at most, so a longer loop is refused here rather than cut into a different one.
 function attackLink(program, ai) {
-  const q = new URLSearchParams({ template: 'siege.yml', title: 'Siege: ' + String(ai || 'my loop').slice(0, 40), code: String(program || '').slice(0, 4000) });
+  const code = String(program || '').trim();
+  if (!code) return { error: 'program is empty' };
+  if (code.length > 4000) return { error: 'the Siege takes loops of 4,000 characters at most' };
+  const q = new URLSearchParams({ template: 'siege.yml', title: 'Siege: ' + String(ai || 'my loop').slice(0, 40), code });
   if (ai) q.set('ai', String(ai).slice(0, 40));
-  return 'https://github.com/connabyss/past-forever/issues/new?' + q.toString();
+  return { link: 'https://github.com/connabyss/past-forever/issues/new?' + q.toString() };
 }
 
 function call(name, args) {
   args = args || {};
   if (name === 'run_program') {
     const r = runProgram(args.program);
-    return { content: [{ type: 'text', text: JSON.stringify(r, null, 1) }], isError: Boolean(r.error && !(r.lines || []).length) };
+    // a program that stops with an error is a failed run, even when it showed some lines first (they stay in the text)
+    return { content: [{ type: 'text', text: JSON.stringify(r, null, 1) }], isError: Boolean(r.error) };
   }
   if (name === 'language_guide') return { content: [{ type: 'text', text: fs.readFileSync(path.join(ROOT, 'GUIDE.md'), 'utf8') }] };
-  if (name === 'siege_attack_link') return { content: [{ type: 'text', text: attackLink(args.program, args.ai) }] };
+  if (name === 'siege_attack_link') {
+    const r = attackLink(args.program, args.ai);
+    return { content: [{ type: 'text', text: r.link || r.error }], isError: Boolean(r.error) };
+  }
   return null;
 }
 

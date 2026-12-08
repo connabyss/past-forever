@@ -58,14 +58,18 @@ function summarize(attacks, sign) {
   const ais = new Map();
   for (const r of attacks) {
     const name = r.ai || (r.who === HOUSE ? DICE : NONE);
-    const a = ais.get(name) || { ai: name, loops: 0, flagged: 0, house: false, by: new Set(), best: null };
+    // a model the house ran and the same name typed by people are two rows: one is known, the other is their word
+    const house = r.who === HOUSE || r.aiBy === "house";
+    const key = (house ? "h:" : "a:") + name;
+    const a = ais.get(key) || { ai: name, loops: 0, flagged: 0, held: 0, house, by: new Set(), best: null };
     a.loops++;
-    if (r.who === HOUSE || r.aiBy === "house") a.house = true; else a.by.add(r.who);
+    if (!house) a.by.add(r.who);
+    if (r.verdict === "held" || r.verdict === "held1") a.held++;
     if (r.verdict === "look" || r.verdict === "see") { a.flagged++; a.best = a.best || r; }
-    ais.set(name, a);
+    ais.set(key, a);
   }
-  const aiTop = [...ais.values()].sort((a, b) => b.flagged - a.flagged || b.loops - a.loops || a.ai.localeCompare(b.ai))
-    .map((a) => ({ ai: a.ai, loops: a.loops, flagged: a.flagged, house: a.house, named: a.by.size, best: a.best ? { n: a.best.n, src: a.best.src, verdict: a.best.verdict } : null }));
+  const aiTop = [...ais.values()].sort((a, b) => b.flagged - a.flagged || b.loops - a.loops || a.ai.localeCompare(b.ai) || b.house - a.house)
+    .map((a) => ({ ai: a.ai, loops: a.loops, flagged: a.flagged, held: a.held, house: a.house, named: a.by.size, best: a.best ? { n: a.best.n, src: a.best.src, verdict: a.best.verdict } : null }));
   const top = [...people.values()].sort((a, b) => b.looks - a.looks || b.attacks - a.attacks || a.who.localeCompare(b.who));
   return {
     attacks: attacks.length,
@@ -131,7 +135,8 @@ function board(s, attacks, wide) {
   }
   if (!ais.length) { parts.push(text(L, y, "No loops yet. Send yours.", 22, C.dim)); y += 44; }
   ais.forEach((a, i) => {
-    const best = a.best ? cut(firstLine(a.best.src).replace(/^forever:\s*/, ""), 18) + " → " + (MARK[a.best.verdict] || ["?"])[0].toLowerCase() : "everything held";
+    const best = a.best ? cut(firstLine(a.best.src).replace(/^forever:\s*/, ""), 18) + " → " + (MARK[a.best.verdict] || ["?"])[0].toLowerCase()
+      : a.held === a.loops ? "everything held" : "nothing flagged";
     const hot = a.flagged ? C.mag : C.mint;
     if (wide) {
       parts.push(text(80, y, String(i + 1), 22, C.dim));
