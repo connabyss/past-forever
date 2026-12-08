@@ -13,8 +13,8 @@ const { readAttacks } = require("./attack.js");
 const C = { bg: "#060a08", grid: "#0e1e14", line: "#1e4630", mint: "#96ffc8", dim: "#5a8269", mag: "#ff3caa", cyan: "#3cdcff", white: "#e1f0e6" };
 const FONT = "DejaVu Sans Mono, Menlo, Consolas, monospace";
 const HOUSE = "the-house";
-const CLERK = "night-clerk-bitebot"; // Night Clerk's login after the ledger cleans it
-const isHouse = (r) => r.who === HOUSE || r.who === CLERK || r.aiBy === "house";
+// house provenance comes from the ledger (attack.js sets it from the real GitHub login), never from a spelling of a name
+const isHouse = (r) => r.who === HOUSE || r.aiBy === "house";
 const DICE = "the house's dice"; // the nightly random loops: no AI at all
 const NONE = "no AI named";
 
@@ -63,8 +63,10 @@ function summarize(attacks, sign) {
     // a model the house ran and the same name typed by people are two rows: one is known, the other is their word
     const house = isHouse(r);
     // a typed "no AI named" is still a name: missing names get their own key, not the label's text
-    const key = (house ? "h:" : "a:") + (r.ai ? "=" + r.ai : r.who === HOUSE ? "dice" : "none");
-    const a = ais.get(key) || { ai: name, loops: 0, flagged: 0, held: 0, house, by: new Set(), best: null };
+    // the random generator is one row whether or not its record names it
+    const dice = r.who === HOUSE && (!r.ai || r.ai === DICE);
+    const key = (house ? "h:" : "a:") + (dice ? "dice" : r.ai ? "=" + r.ai : "none");
+    const a = ais.get(key) || { ai: name, unnamed: !r.ai && !dice, loops: 0, flagged: 0, held: 0, house, by: new Set(), best: null };
     a.loops++;
     if (!house) a.by.add(r.who);
     if (r.verdict === "held" || r.verdict === "held1") a.held++;
@@ -74,7 +76,7 @@ function summarize(attacks, sign) {
   // ranked by hit rate (flagged ÷ loops), then by how many hits, so one lucky loop and fifty steady ones both show
   const rate = (a) => (a.loops ? a.flagged / a.loops : 0);
   const aiTop = [...ais.values()].sort((a, b) => rate(b) - rate(a) || b.flagged - a.flagged || b.loops - a.loops || a.ai.localeCompare(b.ai) || b.house - a.house)
-    .map((a) => ({ ai: a.ai, loops: a.loops, flagged: a.flagged, held: a.held, rate: rate(a), house: a.house, named: a.by.size, best: a.best ? { n: a.best.n, src: a.best.src, verdict: a.best.verdict } : null }));
+    .map((a) => ({ ai: a.ai, unnamed: a.unnamed, loops: a.loops, flagged: a.flagged, held: a.held, rate: rate(a), house: a.house, named: a.by.size, best: a.best ? { n: a.best.n, src: a.best.src, verdict: a.best.verdict } : null }));
   // AI against human: loops a model wrote (named, or the house's models) against loops nobody said an AI wrote.
   // The house's dice are neither, so they sit out.
   const side = (pick) => {
@@ -101,7 +103,7 @@ function summarize(attacks, sign) {
 // how the board knows which AI wrote a loop
 function known(a) {
   if (a.house) return a.ai === DICE ? "✓ random, no AI" : "✓ run by the house";
-  if (a.ai === NONE) return "nobody named an AI";
+  if (a.unnamed) return "nobody named an AI";
   return `named by ${a.named} attacker${a.named === 1 ? "" : "s"}`;
 }
 

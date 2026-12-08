@@ -164,7 +164,8 @@ function main() {
   const ai = a.issue ? aiFromIssue(fs.readFileSync(a.issue, "utf8")) : null;
   // the house is known by who opened the issue, never by the name typed in it, so an unnamed Night Clerk attack is still the house's
   const aiBy = a.who === HOUSE_BOT ? "house" : ai ? "attacker" : null;
-  const who = String(a.who || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 39) || "someone";
+  // Night Clerk keeps its real login: cleaned, it would read "night-clerk-bitebot", which an ordinary account could own
+  const who = a.who === HOUSE_BOT ? HOUSE_BOT : String(a.who || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 39) || "someone";
   const out = path.join(dir, "out");
   fs.mkdirSync(out, { recursive: true });
   const attacks = readAttacks(dir);

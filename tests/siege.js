@@ -224,10 +224,17 @@ check("only Night Clerk's attacks count as run by the house; a typed name is the
   run("night-clerk-bite[bot]", "3");
   const last = JSON.parse(fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").pop());
   assert.deepStrictEqual([last.ai, last.aiBy], [null, "house"]);
-  assert.deepStrictEqual(summarize([{ n: 4, who: "night-clerk-bitebot", src: "show 1", verdict: "held" }], {}).top, []);
+  assert.strictEqual(last.who, "night-clerk-bite[bot]");
+  // an ordinary account spelled like the cleaned bot login is a person, not the house
+  assert.deepStrictEqual(summarize([{ n: 4, who: "night-clerk-bitebot", src: "show 1", verdict: "held" }], {}).top.map((p) => p.who), ["night-clerk-bitebot"]);
   // someone typing "no AI named" doesn't land in the row for attacks that named nobody
-  const blank = summarize([{ n: 5, who: "a", ai: "no AI named", aiBy: "attacker", verdict: "look" }, { n: 6, who: "b", verdict: "held" }], {});
+  const blank = summarize([{ n: 5, who: "a", ai: "no AI named", aiBy: "attacker", src: "show 1", verdict: "look" }, { n: 6, who: "b", verdict: "held" }], {});
   assert.strictEqual(blank.ais.length, 2);
+  const typed = board(blank, [], true);
+  assert.strictEqual(typed.split("nobody named an AI").length - 1, 1); // only the truly unnamed row says so
+  // old house records without an AI name and new ones naming the dice are one row
+  const dice = summarize([{ n: 1, who: "the-house", verdict: "held" }, { n: 2, who: "the-house", ai: "the house's dice", aiBy: "house", verdict: "held" }], {});
+  assert.deepStrictEqual(dice.ais.map((a) => [a.ai, a.loops]), [["the house's dice", 2]]);
 });
 
 check("AIs rank by hit rate, AI against human is counted apart from the house's dice, and every count is labeled", () => {
