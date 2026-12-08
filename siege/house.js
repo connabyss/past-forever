@@ -35,8 +35,9 @@ function houseIssue(looks, seed) {
   return body.join("\n");
 }
 
-function main() {
-  const [dir, count, seed] = process.argv.slice(2);
+// judgeFn is the checkers; a test passes a stand-in so it can force a disagreement
+function main(args = process.argv.slice(2), judgeFn = judge) {
+  const [dir, count, seed] = args;
   const out = path.join(dir, "out");
   fs.mkdirSync(out, { recursive: true });
   const next = generator(Number(seed));
@@ -51,7 +52,7 @@ function main() {
     // a shape already waiting for a person is skipped, so the feed shows fresh attacks, not the same gap every night
     let src = next().trim();
     for (let t = 0; t < 20 && flagged.has(shape(src)); t++) src = next().trim();
-    const j = judge(src);
+    const j = judgeFn(src);
     const rec = { n: ++n, at: new Date().toISOString(), who: "the-house", issue: null, src, engine: j.claim.text.slice(0, 160), py: j.py.says, detail: String(j.py.detail).slice(0, 200), verdict: j.v };
     fs.appendFileSync(path.join(dir, "attacks.jsonl"), JSON.stringify(rec) + "\n");
     if (needsPerson(j.v) && !flagged.has(shape(src))) { flagged.add(shape(src)); looks.push({ rec, j }); }
@@ -60,5 +61,5 @@ function main() {
   console.log(`the house ran ${count} loops, ${looks.length} need a look`);
 }
 
-module.exports = { generator, houseIssue };
+module.exports = { generator, houseIssue, main };
 if (require.main === module) main();
