@@ -93,11 +93,12 @@ except `^`, which reads right to left (`2 ^ 3 ^ 2` is `2 ^ 9`). A leading minus 
 - **`mod`** needs two whole numbers, the right one above 0, and gives the remainder from 0 up: `-17 mod 5` is 3. It
   doesn't take endless numbers.
 - **`^`**, the power, by what is on top:
-  - a whole number from 0 to 64 on top of anything that has a name in it: written out as multiplying (`x ^ 5` is
-    `x × x × x × x × x`); more than 64 on top of a name is an error;
+  - a number written right there, from 0 to 64, on top of anything that has a name in it: written out as
+    multiplying (`x ^ 5` is `x × x × x × x × x`). A written number over 64 on top of a name is an error; this
+    looks at how the program is written, so `x ^ (64 + 1)` is worked out as a power like any other;
   - a whole number on top of a number: the exact power, unless the answer would have more than about 2,500 digits.
-    Then only its last digits are worked out, and it shows as `(the end of a whole number with about N digits)`.
-    **Proved** (powers modulo 10^k);
+    Then, for a whole-number bottom, only its last digits are worked out, and it shows as `(the end of a whole number
+    with about N digits)` (**proved**: powers modulo 10^k); for a fraction bottom it is an error (`(1 / 3) ^ 6000`);
   - a minus whole number on top: `b ^ -t` is `1 / b ^ t`, so the bottom must be a whole number with no 2 and no 5 in
     it;
   - a whole number on top of an endless number: repeated multiplying, at most 100,000;
@@ -181,7 +182,7 @@ The engine tries these rules in order and uses the first that fits. Each answer'
 | B | **Reason about it as arithmetic** (polynomial rules, with fractions, in one or more names): a digit that freezes where the rule pulls nearby numbers together locks one more digit every step, so it settles, and the rational root theorem names an exact fraction when there is one; last digits that go round a ring that never stops mean never settles; a sum whose pieces end in more and more zeros settles; `y = 10 × y + x` with x settling is exactly −x ÷ 9; polynomials that use an endless number settled by an earlier loop. | **proved** (2nd for one- and two-name polynomial loops; the sums, `10 × y + x` and polynomials with an endless number in them: argument only, referee-tested) |
 | B2 | **Towers** with the loop's own number on top, like `x = 3 ^ x` (bottom with no 2 or 5): once the last 2 digits stop changing, every step locks one more. | **proved (2nd)** |
 | B3 | **Towers on 2, 5, 10 or any whole number from 2 up**, like `x = 2 ^ x` from an ordinary whole number: the tops grow past any number of digits, then the same lock-one-more rule holds. | **proved (2nd)** |
-| B3b | **`x = x ^ x`** from a whole number of 2 or more: its last k digits follow the last k digits of x once x is big, so a ring of last digits never settles, and x ending in 0 settles on exactly 0. | **proved (2nd)** |
+| B3b | **`x = x ^ x`** from a whole number of 2 or more: for k ≥ 2, once x is big, the last k digits of x ^ x depend only on the last k digits of x (the last digit needs the last 2: 103 ^ 103 ends in 7 but 113 ^ 113 in 3), so a ring of last digits never settles, and x ending in 0 settles on exactly 0. | **proved (2nd)** |
 | B4 | **Loops whose `if`s only test their own last digits** (`is even`, `is odd`, `ends in`, mixed with `and`, `or`, `not`): the last few digits must come round, so either they keep going round (never settles, or a flag that never flips) or the tested digits freeze and it is a plain loop again. | **proved** (2nd for one name with one `if` and an `else`) |
 | C | **Give up honestly:** every name is `can't see the end`, except a yes/no that the loop can only ever set to one value: once it got there, nothing can turn it back, so it ends there (`yes  (found at step 30)`). | **proved** (the flag); the rest says nothing |
 

@@ -50,21 +50,24 @@ mark         = "+" | "/" | "<" | ">" | "(" | ")" | ":" | "," | "^" ;
 program      = block ;                                  (* the first line with tokens sets the block's indent *)
 
 block        = line , { line } ;
-line         = statement , { statement } , NEWLINE ;
-               (* statements on one line need nothing between them: x = 1 y = 2 is two statements *)
+line         = { simple } , ( simple , NEWLINE | compound ) ;
+               (* statements on one line need nothing between them: x = 1 y = 2 is two statements. A compound
+                  statement always ends its line: its body takes the rest of the line, or the lines below *)
 
-body         = statement , { statement }                (* the rest of the line, stopping before an "else" *)
+body         = { simple } , ( simple , NEWLINE | compound )   (* the rest of the line *)
              | NEWLINE , INDENT , block , DEDENT ;      (* or the lines pushed in below *)
 
 
 (* ---------- statements ---------- *)
 
-statement    = forever loop | hunt | repeat | if | else part | show | sing | why | count | input | set ;
+simple       = show | sing | why | count | input | set ;
+compound     = forever loop | hunt | repeat | if | else part ;
 
 forever loop = "forever" , ":" , body ;
 hunt         = "hunt" , name , "from" , sum , "to" , sum , [ "ends" , "in" , number ] , ":" , body ;
 repeat       = "repeat" , expression , ":" , body ;
-if           = "if" , expression , ":" , body , [ "else" , ":" , body ] ;
+if           = "if" , expression , ":" , ( body | { simple } , simple , "else" , ":" , body ) ;
+               (* the second form is an if and its else on one line: if x > 5: show 1 else: show 2 *)
 else part    = "else" , ":" , body ;
                (* an else at the start of a line belongs to the if just before it in the same block, which
                   must not have an else yet *)
