@@ -115,7 +115,7 @@ jobs:
             || { echo "::error::Couldn't look up PRs for $branch; not pushing."; exit 1; }
           closed=$(gh pr list --head "$branch" --state closed --json number --jq '.[].number') \
             || { echo "::error::Couldn't look up PRs for $branch; not pushing."; exit 1; }
-          if [ -n "$existing" ]; then
+          if [ -n "$existing" ] && [ "$BOTS_APP" != "true" ]; then
             echo "The PR for $branch is already open; starting its checks only."; start_checks; exit 0
           fi
           if [ -n "$closed" ]; then
@@ -124,7 +124,10 @@ jobs:
           git checkout -B "$branch"
           git add media/playground.gif
           git commit -m "docs: re-record the playground GIF ($TAG)"
-          git push --force origin "$branch"  # this run's own branch, no PR yet, so a rerun can redo it
+          git push --force origin "$branch"  # this run's own branch, so a rerun can redo it
+          if [ -n "$existing" ]; then  # opened before the app: the app's push starts its checks
+            echo "Pushed $branch again as the bots' app, so PR #$existing starts its checks."; exit 0
+          fi
           body="Re-recorded from the live playground after release ${TAG}. Look at the GIF in Files changed; merge if it looks right.
 
           **3-line lesson:**
