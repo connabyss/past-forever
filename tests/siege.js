@@ -8,7 +8,7 @@ const path = require("path");
 const { execFileSync } = require("child_process");
 const { programFromIssue, verdict, engineClaim, judge, sameDigits } = require("../siege/attack.js");
 const { summarize, board, card } = require("../siege/board.js");
-const { generator } = require("../siege/house.js");
+const { generator, houseIssue } = require("../siege/house.js");
 
 let n = 0;
 const check = (name, fn) => { fn(); n++; console.log("ok  " + name); };
@@ -163,8 +163,9 @@ check("no reply, house issue or card writes a bare #number (GitHub links it to s
   const bare = (t) => t.replace(/\(https?:[^)]*\)/g, "").match(/(^|[^\w&/])#\d+/m);
   const dir = path.join(tmp, "links");
   fs.mkdirSync(dir, { recursive: true });
-  execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "house.js"), dir, "12", "20261208"]);
-  const house = fs.readFileSync(path.join(dir, "out", "house_issue.md"), "utf8");
+  const see = { kind: "cantsee", text: "can't see the end" };
+  const j = { why: verdict(see, { says: "never", proof: true, detail: "ring" }).why, py: { says: "never", detail: "ring" } };
+  const house = houseIssue([{ rec: { n: 8, src: "x = 2", engine: see.text }, j }], 1);
   assert.ok(/Attack \d+/.test(house) && !bare(house), house);
   fs.writeFileSync(path.join(tmp, "body9.md"), "```\nx = 5\nforever: x = x × x\nshow x\n```");
   const run = () => {
