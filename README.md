@@ -164,6 +164,9 @@ steps and the list so far.
 - **Run like a serious project.** [OpenSSF Best Practices](https://www.bestpractices.dev/en/projects/17428) passing,
   [Scorecard](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever) on every merge, and release notes for every version in [releases/](releases/).
 
+  [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17428/badge)](https://www.bestpractices.dev/projects/17428)
+  [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/connabyss/past-forever?label=openssf%20scorecard)](https://scorecard.dev/viewer/?uri=github.com/connabyss/past-forever)
+
 ## More
 
 - [Try this on a calculator first](CALCULATOR.md): seven steps, two minutes, no math needed.
