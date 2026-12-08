@@ -635,12 +635,23 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   const words = JSON.parse(src.match(/const KEYWORDS = new Set\((\[[^\]]*\])\)/)[1].replace(/'/g, '"'));
   const funcs = [...src.match(/const FUNCS = \{([\s\S]*?)\n\};/)[1].matchAll(/^  ([a-z]+):/gm)].map((m) => m[1]);
   is(words.length > 20 && funcs.length >= 4, true, 'editors/vscode: found the keyword and function lists in forever.js');
-  for (const w of [...words, ...funcs, 'input']) is(new RegExp('\\b' + w + '\\b').test(gram), true, 'editors/vscode: the grammar highlights ' + w);
-  const all = []; (function walk(o) { if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) { if (k === 'match') all.push(v); else walk(v); } })(g);
+  // only rules reachable from the top-level patterns count: a rule left out of every include colors nothing
+  const all = [], seen = new Set();
+  (function reach(rules) { for (const r of rules) {
+    if (r.include) { const k = r.include.slice(1); if (!seen.has(k)) { seen.add(k); reach([g.repository[k]]); } continue; }
+    if (r.match) all.push(r.match);
+    if (r.patterns) reach(r.patterns);
+  } })(g.patterns);
+  const live = all.join('\n').replace(/\\[bsSwWd]/g, ' ');  // \bforever: drop the escape so the word stands alone
+  for (const w of [...words, ...funcs, 'input']) is(new RegExp('\\b' + w + '\\b').test(live), true, 'editors/vscode: the grammar highlights ' + w);
   is(all.every((re) => { try { new RegExp(re, 'u'); return true; } catch (e) { return false; } }), true, 'editors/vscode: every grammar pattern is a valid regex');
   const ext = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'package.json'), 'utf8'));
   is(ext.contributes.languages[0].extensions.join(','), '.forever', 'editors/vscode: the extension claims .forever files');
   is(ext.contributes.grammars[0].scopeName, g.scopeName, 'editors/vscode: the extension points at the grammar it ships');
+  const lc = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'language-configuration.json'), 'utf8'));
+  const indentAfter = (line) => new RegExp(lc.indentationRules.increaseIndentPattern).test(line) && new RegExp(lc.onEnterRules[0].beforeText).test(line);
+  is(indentAfter('forever:') && indentAfter('if x is even:  # halve it') && indentAfter('hunt c from 0 to 99:'), true, 'editors/vscode: Enter after a line ending in : indents the next line');
+  is(indentAfter('show 1 # note:') || indentAfter('show 1 -- note:') || indentAfter('forever: x = x × x'), false, "editors/vscode: a : inside a comment or mid-line doesn't indent the next line");
   const os = require('os'), cp = require('child_process');
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pf-')), 'own_square.forever');
   fs.copyFileSync(path.join(root, 'examples', 'own_square.txt'), tmp);
