@@ -649,9 +649,12 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(ext.contributes.languages[0].extensions.join(','), '.forever', 'editors/vscode: the extension claims .forever files');
   is(ext.contributes.grammars[0].scopeName, g.scopeName, 'editors/vscode: the extension points at the grammar it ships');
   const lc = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'language-configuration.json'), 'utf8'));
-  const indentAfter = (line) => new RegExp(lc.indentationRules.increaseIndentPattern).test(line) && new RegExp(lc.onEnterRules[0].beforeText).test(line);
-  is(indentAfter('forever:') && indentAfter('if x is even:  # halve it') && indentAfter('hunt c from 0 to 99:'), true, 'editors/vscode: Enter after a line ending in : indents the next line');
-  is(indentAfter('show 1 # note:') || indentAfter('show 1 -- note:') || indentAfter('forever: x = x × x'), false, "editors/vscode: a : inside a comment or mid-line doesn't indent the next line");
+  const rules = { increaseIndentPattern: lc.indentationRules.increaseIndentPattern, 'onEnterRules beforeText': lc.onEnterRules[0].beforeText };
+  for (const [name, re] of Object.entries(rules)) {  // checked one at a time: VS Code uses each on its own
+    const hits = (line) => new RegExp(re).test(line);
+    is(['forever:', 'if x is even:  # halve it', 'hunt c from 0 to 99:'].every(hits), true, 'editors/vscode: ' + name + ' indents after a line ending in :');
+    is(['show 1 # note:', 'show 1 -- note:', 'forever: x = x × x'].some(hits), false, 'editors/vscode: ' + name + " ignores a : inside a comment or mid-line");
+  }
   const os = require('os'), cp = require('child_process');
   const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pf-')), 'own_square.forever');
   fs.copyFileSync(path.join(root, 'examples', 'own_square.txt'), tmp);
