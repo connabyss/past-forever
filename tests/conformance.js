@@ -21,6 +21,8 @@ heads.forEach((h, i) => {
   if (!('pf' in blocks)) return fail(id, 'no pf block');
   if (!('output' in blocks) && !('error' in blocks)) return fail(id, 'no output or error block');
   const args = blocks.args ? blocks.args.trim().split(/\s+/) : [];
+  const bad = args.find((a, k) => a.startsWith('-') && !['--why', '--json', '--set'].includes(a) && args[k - 1] !== '--set');
+  if (bad) return fail(id, 'args may only use --why, --json and --set (no file output), not ' + bad);
   const r = spawnSync(process.execPath, [path.join(ROOT, 'cli.js'), '-', ...args], { input: blocks.pf, encoding: 'utf8', timeout: 120000 });
   if (r.error) return fail(id, String(r.error));
   const out = r.stdout.replace(/\r\n/g, '\n'), err = r.stderr.replace(/\r\n/g, '\n');

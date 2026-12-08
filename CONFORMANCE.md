@@ -8,7 +8,7 @@ grammar is in [grammar.ebnf](grammar.ebnf).
 How a case is checked:
 
 - The `pf` block is fed to `node cli.js -` on standard input, with the words in the `args` block after it, if
-  there is one.
+  there is one. Only `--why`, `--json` and `--set` may go there, so a case can't write files.
 - What it prints on standard output must match the `output` block exactly (no `output` block means it prints
   nothing).
 - A case with an `error` block must exit with code 1 and print exactly that line on standard error. One without
