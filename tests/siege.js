@@ -234,6 +234,9 @@ check("only Night Clerk's attacks count as run by the house; a typed name is the
   const typed = board(blank, [], true);
   assert.strictEqual(typed.split("nobody named an AI").length - 1, 1); // only the truly unnamed row says so
   // old house records without an AI name and new ones naming the dice are one row
+  // an unnamed Night Clerk loop is AI-written; a typed-in record claiming the house's login is not the house's
+  const sides = summarize([{ n: 1, who: "night-clerk-bite[bot]", aiBy: "house", src: "show 1", verdict: "look" }, { n: 2, who: "the-house", ai: "x", aiBy: "attacker", src: "show 1", verdict: "held" }], {});
+  assert.deepStrictEqual([sides.vs.ai.loops, sides.vs.ai.flagged, sides.dice], [2, 1, 0]);
   const dice = summarize([{ n: 1, who: "the-house", verdict: "held" }, { n: 2, who: "the-house", ai: "the house's dice", aiBy: "house", verdict: "held" }], {});
   assert.deepStrictEqual(dice.ais.map((a) => [a.ai, a.loops]), [["the house's dice", 2]]);
 });

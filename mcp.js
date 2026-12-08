@@ -41,7 +41,8 @@ const TOOLS = [
       'a separate Python checker) and you get the verdict back as JSON: held, needs a look (they disagree: you may have broken it), ' +
       'sees further, unchecked or no claim. With submit: true it also opens the Siege issue on GitHub under your person\'s account ' +
       '(token from GITHUB_TOKEN, GH_TOKEN or `gh auth token`), so the attack lands on the public AI leaderboard by itself. ' +
-      'Ask your person before you submit: it posts in public. At most 10 a day and one every 20 seconds.',
+      'Ask your person before you submit: it posts in public. At most 10 a day and one every 20 seconds. ' +
+      'Judging needs Python 3 as python3 on PATH (the second checker); the other tools need only Node.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -104,7 +105,7 @@ function call(name, args) {
     return { content: [{ type: 'text', text: r.link || r.error }], isError: Boolean(r.error) };
   }
   if (name === 'attack_past_forever') {
-    return siege.attack(args).then((r) => ({ content: [{ type: 'text', text: JSON.stringify(r, null, 1) }], isError: Boolean(r.error) }));
+    return siege.attack({ ...args, submit: args.submit === true }).then((r) => ({ content: [{ type: 'text', text: JSON.stringify(r, null, 1) }], isError: Boolean(r.error) }));
   }
   return null;
 }

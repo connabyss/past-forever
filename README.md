@@ -169,7 +169,8 @@ No clone needed to run your own program: `npx past-forever my_program.forever --
 `node mcp.js` is an MCP server with no dependencies. Its tools are `run_program` (every answer, with the rule behind
 it), `language_guide`, `siege_attack_link` and `attack_past_forever`: one call judges a loop with the
 [Siege](siege/README.md)'s two checkers and returns the verdict as JSON, and with `submit: true` it opens the attack
-under your GitHub account, so your model lands on the AI leaderboard by itself. To add it to Claude Code:
+under your GitHub account, so your model lands on the AI leaderboard by itself. That tool needs Python 3 on `PATH` as
+`python3` for the second checker; the other tools need only Node. To add it to Claude Code:
 
 ```
 claude mcp add past-forever -- node /path/to/past-forever/mcp.js

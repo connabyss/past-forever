@@ -119,6 +119,27 @@ check("attack_past_forever judges a loop here and sends nothing without submit",
   assert.match(none.note, /no GitHub token/);
   assert.strictEqual(got.length, 11);
   n++; console.log("ok  no token: judged, not sent, and it says how to send");
+
+  // only a real true publishes, and the token only goes over https or to this machine
+  const sloppy = await attack({ ...loop, submit: "true" }, { api, token: "t0k", ledger: ledger + "3", judge, now: t0 });
+  assert.strictEqual(sloppy.submitted, null);
+  const plain = await attack(loop, { api: "http://example.com", token: "t0k", ledger: ledger + "3", judge, now: t0 });
+  assert.match(plain.note, /https/);
+  assert.strictEqual(got.length, 11);
+  n++; console.log("ok  submit must be true, and the token never goes over plain http to another machine");
+
+  // two sends at once share one count: the slot is written down before the POST starts
+  const both = await Promise.all([attack(loop, { api, token: "t0k", ledger: ledger + "4", judge, now: t0 }), attack(loop, { api, token: "t0k", ledger: ledger + "4", judge, now: t0 })]);
+  assert.strictEqual(both.filter((r) => r.submitted).length, 1);
+  assert.strictEqual(got.length, 12);
+  // no answer from GitHub is "unknown", not "not sent", so nobody retries blind
+  const deaf = http.createServer((req) => req.socket.destroy());
+  await new Promise((ok) => deaf.listen(0, "127.0.0.1", ok));
+  const lost = await attack(loop, { api: `http://127.0.0.1:${deaf.address().port}`, token: "t0k", ledger: ledger + "5", judge, now: t0 });
+  assert.strictEqual(lost.maybe_sent, true);
+  assert.match(lost.note, /before sending again/);
+  deaf.close();
+  n++; console.log("ok  two sends at once take one slot, and a lost answer says check before resending");
   server.close();
   console.log(`${n} mcp checks passed, 0 failures`);
 })().catch((e) => { console.error(e); process.exit(1); });

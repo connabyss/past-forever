@@ -14,7 +14,8 @@ const C = { bg: "#060a08", grid: "#0e1e14", line: "#1e4630", mint: "#96ffc8", di
 const FONT = "DejaVu Sans Mono, Menlo, Consolas, monospace";
 const HOUSE = "the-house";
 // house provenance comes from the ledger (attack.js sets it from the real GitHub login), never from a spelling of a name
-const isHouse = (r) => r.who === HOUSE || r.aiBy === "house";
+const isHouse = (r) => (r.aiBy ? r.aiBy === "house" : r.who === HOUSE);
+const isDice = (r) => r.who === HOUSE && isHouse(r) && (!r.ai || r.ai === DICE);
 const DICE = "the house's dice"; // the nightly random loops: no AI at all
 const NONE = "no AI named";
 
@@ -59,12 +60,12 @@ function summarize(attacks, sign) {
   }
   const ais = new Map();
   for (const r of attacks) {
-    const name = r.ai || (r.who === HOUSE ? DICE : NONE);
+    const name = r.ai || (isDice(r) ? DICE : NONE);
     // a model the house ran and the same name typed by people are two rows: one is known, the other is their word
     const house = isHouse(r);
     // a typed "no AI named" is still a name: missing names get their own key, not the label's text
     // the random generator is one row whether or not its record names it
-    const dice = r.who === HOUSE && (!r.ai || r.ai === DICE);
+    const dice = isDice(r);
     const key = (house ? "h:" : "a:") + (dice ? "dice" : r.ai ? "=" + r.ai : "none");
     const a = ais.get(key) || { ai: name, unnamed: !r.ai && !dice, loops: 0, flagged: 0, held: 0, house, by: new Set(), best: null };
     a.loops++;
@@ -84,13 +85,13 @@ function summarize(attacks, sign) {
     const flagged = rs.filter((r) => r.verdict === "look" || r.verdict === "see").length;
     return { loops: rs.length, flagged, rate: rs.length ? flagged / rs.length : 0 };
   };
-  const vs = { ai: side((r) => r.ai && r.ai !== DICE), human: side((r) => !r.ai && !isHouse(r)) };
+  const vs = { ai: side((r) => !isDice(r) && (Boolean(r.ai) || isHouse(r))), human: side((r) => !r.ai && !isHouse(r)) };
   const top = [...people.values()].sort((a, b) => b.looks - a.looks || b.attacks - a.attacks || a.who.localeCompare(b.who));
   return {
     attacks: attacks.length,
     attackers: people.size,
     house: attacks.filter(isHouse).length,
-    dice: attacks.filter((r) => r.who === HOUSE).length,
+    dice: attacks.filter(isDice).length,
     looks: attacks.filter((r) => r.verdict === "look" || r.verdict === "see").length,
     breakers: sign.count || 0,
     days: sign.days === undefined ? null : sign.days,
