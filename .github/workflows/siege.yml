@@ -16,6 +16,7 @@ permissions: {}
 concurrency:
   group: siege  # one at a time: every run appends to the same attacks.jsonl
   cancel-in-progress: false
+  queue: max  # queue up to 100 runs instead of the default one pending run, so no attack is dropped
 
 jobs:
   judge:
@@ -39,12 +40,20 @@ jobs:
         with: { python-version: "3.12" }
       - name: Fetch the board so far and the sign's day count
         run: |
-          mkdir -p "$RUNNER_TEMP/data"
-          if git fetch -q --depth 1 origin siege 2>/dev/null; then
+          mkdir -p "$RUNNER_TEMP/data/out"
+          # A missing siege branch means a fresh start. Any other failure stops the run, so a bad read can never
+          # publish an empty ledger over the real one.
+          rc=0; git ls-remote --exit-code origin refs/heads/siege > "$RUNNER_TEMP/tip" || rc=$?
+          if [ "$rc" = 0 ]; then
+            git fetch -q --depth 1 origin siege
             git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/data"
+            cut -f1 "$RUNNER_TEMP/tip" > "$RUNNER_TEMP/data/out/base.txt"
+          elif [ "$rc" = 2 ]; then
+            : > "$RUNNER_TEMP/data/out/base.txt"
+          else
+            echo "::error::Couldn't read the siege branch"; exit 1
           fi
           git fetch -q --depth 1 origin sign 2>/dev/null && git show FETCH_HEAD:stats.json > "$RUNNER_TEMP/sign.json" || echo '{}' > "$RUNNER_TEMP/sign.json"
-          rm -rf "$RUNNER_TEMP/data/out"
       - name: Judge the attack
         if: github.event_name == 'issues'
         env:
@@ -82,9 +91,19 @@ jobs:
         with:
           name: siege
           path: ${{ runner.temp }}/data
+      - name: Open one issue if the house found something new
+        # before the push: if the push then fails, the next run sees no record and asks again (a repeat, not a miss)
+        if: github.event_name != 'issues'
+        run: |
+          out="$RUNNER_TEMP/data/out"
+          [ -f "$out/house_issue.md" ] || exit 0
+          gh api "repos/$REPO/labels" -f name="siege: needs a look" -f color=ff3caa > /dev/null 2>&1 || true
+          gh api "repos/$REPO/issues" -f title="Siege: the house found something to look at" -F body=@"$out/house_issue.md" \
+            -f "labels[]=siege" -f "labels[]=siege: needs a look" > /dev/null
       - name: Put the board on the siege branch
         run: |
           cd "$RUNNER_TEMP"
+          mkdir -p data/out  # an artifact drops an empty folder
           mv data/out out
           git init -q pub && cd pub
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git"
@@ -93,7 +112,8 @@ jobs:
           git add -A
           git -c user.name="github-actions[bot]" -c user.email="41898828+github-actions[bot]@users.noreply.github.com" \
             commit -q -m "siege: $(cat stats.json)"
-          git push -q -f origin siege
+          # replace the branch only if it is still the commit the judge read (empty: it didn't exist yet)
+          git push -q --force-with-lease="siege:$(cat ../out/base.txt)" origin siege
       - name: Post the verdict
         if: github.event_name == 'issues'
         run: |
@@ -115,11 +135,3 @@ jobs:
           if [ "$verdict" != look ] && [ "$verdict" != see ]; then
             gh api -X PATCH "repos/$REPO/issues/$n" -f state=closed -f state_reason=completed > /dev/null
           fi
-      - name: Open one issue if the house found something new
-        if: github.event_name != 'issues'
-        run: |
-          cd "$RUNNER_TEMP/out"
-          [ -f house_issue.md ] || exit 0
-          gh api "repos/$REPO/labels" -f name="siege: needs a look" -f color=ff3caa > /dev/null 2>&1 || true
-          gh api "repos/$REPO/issues" -f title="Siege: the house found something to look at" -F body=@house_issue.md \
-            -f "labels[]=siege" -f "labels[]=siege: needs a look" > /dev/null

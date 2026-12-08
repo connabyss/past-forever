@@ -13,10 +13,10 @@ const { generator } = require("../siege/house.js");
 let n = 0;
 const check = (name, fn) => { fn(); n++; console.log("ok  " + name); };
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "siege-test-"));
-const py = (src) => {
+const py = (src, env) => {
   const f = path.join(tmp, "p.txt");
   fs.writeFileSync(f, src);
-  return JSON.parse(execFileSync("python3", ["-I", path.join(__dirname, "..", "siege", "check.py"), f]).toString());
+  return JSON.parse(execFileSync("python3", ["-I", path.join(__dirname, "..", "siege", "check.py"), f], { env: { ...process.env, ...env } }).toString());
 };
 
 check("the checker gets the own square's digits by itself", () => {
@@ -58,6 +58,33 @@ check("anything outside its small language is unsupported, never guessed", () =>
   assert.strictEqual(py("x = 1\nforever: x = 1 / (x + 3)\nshow x\n").says, "unsupported");
   assert.strictEqual(py("x = 1 / 2\nshow x\n").says, "unsupported");
   assert.strictEqual(py("hunt c from 1 to 9\nshow c\n").says, "unsupported");
+});
+
+check("an unchecked reply keeps the checker's reason (which can quote the program) inside the code block", () => {
+  const v = verdict({ kind: "settles", text: "…1", digits: "1" }, { says: "unsupported", detail: "the checker doesn't read the line '[x](https://evil)'" });
+  assert.ok(!v.why.includes("evil"));
+});
+
+check("dividing by 2 or 5 is never used for a ring proof", () => {
+  // exactly: -10, -8, 0, 0, ... it settles on 0, though its last digits go 0, 2, 0 on the way
+  const r = py("x = 0 − 10\nforever: x = (0 − 2 × x × x − 16 × x) / 5\nshow x\n");
+  assert.notStrictEqual(r.says, "never");
+  assert.strictEqual(r.digits, "000000000000");
+});
+
+check("a power's top it can't size is unsupported, not guessed big", () => {
+  // 10 ^ 401 − 10 ^ 401 is 0, so this is 1; both tops are too big to keep, and a difference of two big numbers
+  // could be anything
+  assert.strictEqual(py("x = 10 ^ (10 ^ 401 − 10 ^ 401)\nshow x\n").says, "unsupported");
+});
+
+check("a show before the forever rule is unsupported (it shows the start, not the loop)", () => {
+  assert.strictEqual(py("x = 1\nshow x\nforever: x = x + 1\n").says, "unsupported");
+});
+
+check("settles needs 1000 still steps even when the time limit cuts the run short", () => {
+  const r = py("x = 5\nforever: x = x × x\nshow x\n", { SIEGE_TIME_LIMIT: "0" });
+  assert.strictEqual(r.says, "unknown");
 });
 
 check("the issue form's code block is the program", () => {

@@ -70,7 +70,7 @@ function verdict(claim, py) {
   const sup = py.says !== "unsupported";
   if (claim.kind === "noclaim") return { v: "noclaim", why: "Past Forever stopped without an answer, so there was nothing to break." };
   if (claim.kind === "other") return { v: "unchecked", why: "Past Forever answered, but the Siege only judges a loop's first shown answer: settles, never settles or can't see the end." };
-  if (!sup) return { v: "unchecked", why: "The second checker can't read this program (" + py.detail + "), so Past Forever's answer stands unchecked." };
+  if (!sup) return { v: "unchecked", why: "The second checker can't read this program (its reason is below), so Past Forever's answer stands unchecked." };
   if (claim.kind === "cantsee") {
     if (py.says === "never" && py.proof) return { v: "see", why: "Past Forever can't see the end, but the second checker proves it never settles: " + py.detail + ". Showing the real answer to a loop it can't see is one of the Hall of Fame dares." };
     return { v: "held", why: "Past Forever didn't claim anything it couldn't back up." };

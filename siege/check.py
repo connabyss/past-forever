@@ -24,6 +24,7 @@ lambda(10^K) divides 10^K. A step that takes a ^ b with a small b and an a that 
 and it isn't used for a proof.
 """
 import json
+import os
 import re
 import sys
 import time
@@ -31,7 +32,7 @@ from fractions import Fraction
 
 STEPS = 2000
 SMALL = 10 ** 400  # values bigger than this stop being kept exactly
-TIME_LIMIT = 20.0
+TIME_LIMIT = float(os.environ.get("SIEGE_TIME_LIMIT", "20"))  # seconds; the tests shrink it
 
 
 class Unsupported(Exception):
@@ -39,13 +40,28 @@ class Unsupported(Exception):
 
 
 class V:
-    """A value: its exact size while it stays small (a Fraction), and always its last K digits (an int mod M)."""
+    """A value: its exact size while it stays small (a Fraction), and always its last K digits (an int mod M).
+    big: once exact is gone, whether we still know it is a whole number bigger than SMALL (so far bigger than K).
+    Only big values may be used as a power's top without their exact size."""
 
-    __slots__ = ("exact", "res")
+    __slots__ = ("exact", "res", "big")
 
-    def __init__(self, exact, res):
+    def __init__(self, exact, res, big=False):
         self.exact = exact
         self.res = res
+        self.big = big
+
+
+def whole_at_least(v, n):
+    """True when v is known to be a whole number >= n (big counts, since big means bigger than SMALL)."""
+    return v.big or (v.exact is not None and v.exact.denominator == 1 and v.exact >= n)
+
+
+def kept(ex):
+    """An exact result: (exact, big). Too big to keep: drop it, and remember if it was a whole number above SMALL."""
+    if abs(ex.numerator) > SMALL or ex.denominator > SMALL:
+        return None, ex.denominator == 1 and ex > SMALL
+    return ex, False
 
 
 def tokens(s):
@@ -167,24 +183,25 @@ class Machine:
         both = a.exact is not None and b.exact is not None
         if k in "+-*":
             res = (a.res + b.res if k == "+" else a.res - b.res if k == "-" else a.res * b.res) % M
-            ex = None
             if both:
-                ex = a.exact + b.exact if k == "+" else a.exact - b.exact if k == "-" else a.exact * b.exact
-                if abs(ex.numerator) > SMALL or ex.denominator > SMALL:
-                    ex = None
-            return V(ex, res)
+                ex, big = kept(a.exact + b.exact if k == "+" else a.exact - b.exact if k == "-" else a.exact * b.exact)
+                return V(ex, res, big)
+            # sizes are gone: only a sum or product of big and non-negative (or >= 1) whole numbers stays known big
+            low = 0 if k == "+" else 1
+            big = k != "-" and (a.big or b.big) and whole_at_least(a, low) and whole_at_least(b, low)
+            return V(None, res, big)
         if k == "/":
             if not unit(b.res):
                 if both and b.exact != 0:
+                    # exact, but dividing by 2 or 5 means the last digits alone don't decide the next value
+                    self.pure = False
                     ex = a.exact / b.exact
                     return V(ex, self.frac(ex))
                 raise Unsupported("dividing by a number with a 2 or 5 in it")
-            ex = None
+            ex = big = None
             if both:
-                ex = a.exact / b.exact
-                if abs(ex.numerator) > SMALL or ex.denominator > SMALL:
-                    ex = None
-            return V(ex, a.res * pow(b.res, -1, M) % M)
+                ex, big = kept(a.exact / b.exact)
+            return V(ex, a.res * pow(b.res, -1, M) % M, bool(big))
         if k == "^":
             if b.exact is not None:
                 if b.exact.denominator != 1 or b.exact < 0:
@@ -192,14 +209,17 @@ class Machine:
                 e = b.exact.numerator
                 if e < self.K and not unit(a.res) and has_name(t[2]):
                     self.pure = False  # a power that moves with the name, still small: not a function of the last digits
-                ex = None
                 if a.exact is not None and e <= 4000:
                     size = max(abs(a.exact.numerator), a.exact.denominator, 2).bit_length() * e
                     if size < SMALL.bit_length():
-                        ex = a.exact ** e
-                return V(ex, pow(a.res, e, M))
-            # b is too big to keep exactly, so it is far bigger than K: only its last K digits matter.
-            return V(None, pow(a.res, b.res + M, M))
+                        return V(a.exact ** e, pow(a.res, e, M))
+                # too big to keep: still known big when a whole number >= 2 goes up to a power >= 1
+                return V(None, pow(a.res, e, M), e >= 1 and whole_at_least(a, 2))
+            if not b.big:
+                raise Unsupported("a power whose top the checker can't size")
+            # b is a whole number bigger than SMALL, far bigger than K: only its last K digits matter, because
+            # lambda(10^K) divides 10^K (and a 2 or 5 in a is used up K times over)
+            return V(None, pow(a.res, b.res + M, M), whole_at_least(a, 2))
         raise Unsupported("unknown step")
 
 
@@ -215,6 +235,8 @@ def read_program(src):
         if m:
             if rule is not None or m.group(1) != var:
                 raise Unsupported("the checker reads one start and one forever rule for the same name")
+            if shown:
+                raise Unsupported("the checker only reads a show that comes after the forever rule")
             rule = m.group(2)
             continue
         m = re.fullmatch(r"show\s+(?:(\d+)\s+digits\s+of\s+)?([A-Za-z_]\w*)", line)
@@ -288,7 +310,7 @@ def check(src):
         if r % mD != last:
             break
         still += 1
-    if still >= n // 2:
+    if still >= STEPS // 2:  # a full half of the 2000 steps, even when the time limit cut the run short
         return {"says": "settles", "digits": str(last).zfill(D), "exact": exact_text(x), "proof": False,
                 "detail": "the last %d digits stood still for the last %d of %d steps" % (D, still, n - 1)}
     return {"says": "unknown", "proof": False, "detail": "no ring found and the digits didn't stand still"}
