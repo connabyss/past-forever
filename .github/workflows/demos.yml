@@ -67,6 +67,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      actions: write  # start the checks on its own pull request (they don't start by themselves)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -105,3 +106,8 @@ jobs:
             echo "::error::Branch $branch is pushed but the pull request couldn't be opened (a repo setting may block Actions from opening PRs). Open it by hand or rerun this job."
             exit 1
           fi
+          # A workflow token's pull request starts no checks, and main needs the bite check: start the checks by name.
+          for wf in bite.yml test.yml; do
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/dispatches" -f ref="$branch" \
+              || echo "::warning::Couldn't start $wf on $branch (the job needs actions: write)."
+          done
