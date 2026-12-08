@@ -50,7 +50,7 @@ function main() {
   if (looks.length) {
     const body = ["The house's nightly attack found new kinds of loop where the two checkers disagree. A person should look at each (later loops of the same shape are only logged on the board).", ""];
     for (const { rec, j } of looks) {
-      body.push(`Attack #${rec.n}: ${j.why}`, "", "~~~text", rec.src, "~~~", "", "~~~text", "Past Forever:   " + rec.engine, "Python check:   " + j.py.says + "  (" + j.py.detail + ")", "~~~", "");
+      body.push(`Attack ${rec.n}: ${j.why}`, "", "~~~text", rec.src, "~~~", "", "~~~text", "Past Forever:   " + rec.engine, "Python check:   " + j.py.says + "  (" + j.py.detail + ")", "~~~", "");
     }
     body.push("<sub>Automatic, from siege/house.js with seed " + seed + ". No AI decides this.</sub>");
     fs.writeFileSync(path.join(out, "house_issue.md"), body.join("\n"));

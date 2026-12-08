@@ -159,5 +159,22 @@ check("ten attacks a day each, then a polite no", () => {
   assert.strictEqual(fs.readFileSync(path.join(dir, "attacks.jsonl"), "utf8").trim().split("\n").length, 10);
 });
 
+check("no reply, house issue or card writes a bare #number (GitHub links it to some old issue)", () => {
+  const bare = (t) => t.replace(/\(https?:[^)]*\)/g, "").match(/(^|[^\w&/])#\d+/m);
+  const dir = path.join(tmp, "links");
+  fs.mkdirSync(dir, { recursive: true });
+  execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "house.js"), dir, "12", "20261208"]);
+  const house = fs.readFileSync(path.join(dir, "out", "house_issue.md"), "utf8");
+  assert.ok(/Attack \d+/.test(house) && !bare(house), house);
+  fs.writeFileSync(path.join(tmp, "body9.md"), "```\nx = 5\nforever: x = x × x\nshow x\n```");
+  const run = () => {
+    execFileSync(process.execPath, [path.join(__dirname, "..", "siege", "attack.js"), "--issue", path.join(tmp, "body9.md"), "--who", "b", "--number", "9", "--data", dir]);
+    return fs.readFileSync(path.join(dir, "out", "comment.md"), "utf8");
+  };
+  const first = run(), again = run();
+  assert.ok(!bare(first), first);
+  assert.ok(!bare(again), again);
+});
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`${n} siege checks passed, 0 failures`);
