@@ -93,10 +93,12 @@ except `^`, which reads right to left (`2 ^ 3 ^ 2` is `2 ^ 9`). A leading minus 
 - **`mod`** needs two whole numbers, the right one above 0, and gives the remainder from 0 up: `-17 mod 5` is 3. It
   doesn't take endless numbers.
 - **`^`**, the power, by what is on top:
-  - a number written right there, from 0 to 64, on top of anything that has a name in it: written out as
-    multiplying (`x ^ 5` is `x × x × x × x × x`). A written number over 64 on top of a name is an error; this
-    looks at how the program is written, so `x ^ (64 + 1)` is worked out as a power like any other;
-  - a whole number on top of a number: the exact power, unless the answer would have more than about 2,500 digits.
+  - a number written right there, from 0 to 64, on top of anything: written out as multiplying (`x ^ 5` is
+    `x × x × x × x × x`, and `3 ^ 5` is `3 × 3 × 3 × 3 × 3`), so the size limits below don't apply to it. A
+    written number over 64 on top of a name is an error; this looks at how the program is written, so
+    `x ^ (64 + 1)` is worked out as a power like any other;
+  - any other whole number on top of a number (a written one over 64, or one that is worked out, like
+    `(63 + 1)`): the exact power, unless the answer would have more than about 2,500 digits.
     Then, for a whole-number bottom, only its last digits are worked out, and it shows as `(the end of a whole number
     with about N digits)` (**proved**: powers modulo 10^k); for a fraction bottom it is an error (`(1 / 3) ^ 6000`);
   - a minus whole number on top: `b ^ -t` is `1 / b ^ t`, so the bottom must be a whole number with no 2 and no 5 in
@@ -113,7 +115,7 @@ except `^`, which reads right to left (`2 ^ 3 ^ 2` is `2 ^ 9`). A leading minus 
 - **Counts:** `+`, `×` and `−` follow ordinal arithmetic: `forever + 1` is bigger than `forever`, but `1 + forever` is
   `forever`; `forever × 2` is `forever + forever`, but `2 × forever` is `forever`. `−` works only when what is taken
   away is an ordinary whole number and it comes off the end (`(forever + 3) − 2` is `forever + 1`). There is no step
-  just before forever, so `forever − 1` is an error; a count can't go below 0 (`3 − 5` is an error); and a count past
+  just before forever, so `forever − 1` is an error; a count can't go below 0 (after `count n = 3`, `n − 5` is an error, while `3 − 5` on plain numbers is -2); and a count past
   forever can't be taken away at all, because n + forever is forever for every whole number n, so `forever − forever`
   has no one answer (an error that says so). Counts can't be divided or raised to a power. **Tested**; the
   ordinal laws themselves are textbook.
