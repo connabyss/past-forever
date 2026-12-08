@@ -68,13 +68,15 @@ jobs:
       contents: write
       pull-requests: write
       actions: write  # start the checks on its own pull request (they don't start by themselves)
+    env:
+      HAS_BOTS_APP_KEY: ${{ secrets.BOTS_APP_KEY != '' }}  # the app step needs both the variable and the key
     steps:
       # The bots' own GitHub App. A pull request it opens starts its checks like anyone's. One opened with the
       # workflow's own token waits for a person to approve its runs, and runs started by name never count as
       # required checks. Set up once per repo: variable BOTS_APP_CLIENT_ID and secret BOTS_APP_KEY. Without them,
       # the workflow's own token is used, as before.
       - id: app
-        if: vars.BOTS_APP_CLIENT_ID != ''
+        if: vars.BOTS_APP_CLIENT_ID != '' && env.HAS_BOTS_APP_KEY == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc  # v3.4.0
         with:
           client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
