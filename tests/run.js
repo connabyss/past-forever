@@ -625,6 +625,12 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   const npmHelp = cp.spawnSync(process.execPath, [path.join(pkgDir, 'cli.js')], { encoding: 'utf8' });
   has(npmHelp.stdout, 'use: past-forever program.forever', 'cli: run from node_modules (npx), the usage names the past-forever command');
   is(npmHelp.stdout.includes('node cli.js'), false, 'cli: run from node_modules, the usage never says node cli.js');
+  // a clone that merely sits somewhere under a node_modules folder is still a clone
+  const cloneDir = path.join(tmp, 'node_modules', 'stuff', 'my-checkout');
+  fs.mkdirSync(cloneDir, { recursive: true });
+  for (const f of ['cli.js', 'forever.js']) fs.copyFileSync(path.join(__dirname, '..', f), path.join(cloneDir, f));
+  const cloneHelp = cp.spawnSync(process.execPath, [path.join(cloneDir, 'cli.js'), '--help'], { encoding: 'utf8' });
+  has(cloneHelp.stdout, 'use: node cli.js program.txt', 'cli: a clone under some node_modules folder still says node cli.js');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
