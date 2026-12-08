@@ -4,7 +4,7 @@ Version 0.2. This page is the definition of Past Forever: what a program means, 
 Two more pages go with it:
 
 - [grammar.ebnf](grammar.ebnf): the formal grammar.
-- [CONFORMANCE.md](CONFORMANCE.md): 41 programs with exactly what each must print. The engine runs every one of
+- [CONFORMANCE.md](CONFORMANCE.md): 43 programs with exactly what each must print. The engine runs every one of
   them on every build ([tests/conformance.js](tests/conformance.js)), so a change that breaks one fails CI.
 
 The reference engine is [forever.js](forever.js) (run from the command line by [cli.js](cli.js), in the browser by
@@ -106,12 +106,15 @@ except `^`, which reads right to left (`2 ^ 3 ^ 2` is `2 ^ 9`). A leading minus 
     when k = 1). **Proved**: b comes back to 1 after a number of multiplications that divides λ(10^k), and λ(10^k)
     divides 10^k (λ(10) = 4 divides 100). A bottom with a 2 or a 5 works only when the top is known to be bigger
     than any number of digits you could ask for (towers like `x = 2 ^ x`, rule B3).
-- **Functions:** `backwards(n)` reverses the digits of n, `digitsum(n)` adds them, `length(n)` counts them. Each needs
-  an ordinary whole number from 0 up.
+- **Functions:** `backwards(n)` reverses the digits of n, `digitsum(n)` adds them, `length(n)` counts them, and
+  `palindrome(n)` says yes when n reads the same backwards (the same test as `n is a palindrome`). Each needs an
+  ordinary whole number from 0 up.
 - **Counts:** `+`, `×` and `−` follow ordinal arithmetic: `forever + 1` is bigger than `forever`, but `1 + forever` is
   `forever`; `forever × 2` is `forever + forever`, but `2 × forever` is `forever`. `−` works only when what is taken
-  away is an ordinary whole number and it comes off the end (`(forever + 3) − 2` is `forever + 1`); there is no step
-  just before forever, so `forever − 1` is an error. Counts can't be divided or raised to a power. **Tested**; the
+  away is an ordinary whole number and it comes off the end (`(forever + 3) − 2` is `forever + 1`). There is no step
+  just before forever, so `forever − 1` is an error; a count can't go below 0 (`3 − 5` is an error); and a count past
+  forever can't be taken away at all, because n + forever is forever for every whole number n, so `forever − forever`
+  has no one answer (an error that says so). Counts can't be divided or raised to a power. **Tested**; the
   ordinal laws themselves are textbook.
 - `yes` and `no` are not numbers: adding one is an error.
 
@@ -224,7 +227,7 @@ when it runs out it must say `can't see the end` (or stop with an error), never 
 
 ## 8. Errors
 
-**Tested**, word for word. Conformance P33 to P41.
+**Tested**, word for word. Conformance P33 to P43.
 
 An error stops the program. On the command line, what was shown before it stays shown, the error is one line on
 standard error that starts with `stopped: `, and the exit code is 1. Errors found while reading name the line:
@@ -239,7 +242,5 @@ instead where it can (`I don't know print. To see a value, write  show x`).
 - **Known gap:** a ring that only comes back exactly because of what an endless number is, like `y = x − y × x` with
   x = …212890625, says `As far as I can see` instead of proving it.
 - A liar that lies for more than 40 digits would look like a ring in a hunt table.
-- `palindrome` is a keyword, so `palindrome(n)` can't be written even though the engine has that function; write
-  `n is a palindrome`.
 
 What is old math and what is new is in [HOW_IT_KNOWS.md](HOW_IT_KNOWS.md#honest-notes).

@@ -35,7 +35,7 @@ const rule = (name) => { const m = new RegExp('^' + name + '\\s*=([\\s\\S]*?) ;$
 const same = (a, b) => a && a.size === b.size && [...a].every((x) => b.has(x));
 const keywords = new Set(/const KEYWORDS = new Set\(\[([^\]]*)\]\)/.exec(src)[1].match(/'([^']+)'/g).map((w) => w.slice(1, -1)));
 if (!same(rule('keyword'), keywords)) fail('grammar', 'the keyword rule in grammar.ebnf must list exactly the KEYWORDS in forever.js: ' + [...keywords].join(' '));
-const funcs = new Set([...(/const FUNCS = \{([\s\S]*?)\n\};/.exec(src)[1]).matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]).filter((f) => !keywords.has(f)));
-if (!same(rule('function name'), funcs)) fail('grammar', 'the function name rule in grammar.ebnf must list exactly the callable FUNCS in forever.js: ' + [...funcs].join(' '));
+const funcs = new Set([...(/const FUNCS = \{([\s\S]*?)\n\};/.exec(src)[1]).matchAll(/^ {2}(\w+):/gm)].map((m) => m[1]));
+if (!same(rule('function name'), funcs)) fail('grammar', 'the function name rule in grammar.ebnf must list exactly the FUNCS in forever.js: ' + [...funcs].join(' '));
 console.log(bad ? bad + ' failed' : 'ok: ' + heads.length + ' conformance programs, and the grammar matches the engine');
 process.exitCode = bad ? 1 : 0;

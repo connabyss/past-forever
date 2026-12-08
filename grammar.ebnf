@@ -97,4 +97,5 @@ primary      = number
              | function name , "(" , expression , ")"
              | name ;
 
-function name = "backwards" | "digitsum" | "length" ;
+function name = "backwards" | "digitsum" | "length" | "palindrome" ;
+                (* palindrome is also a keyword, for "x is a palindrome"; followed by "(" it is the function *)

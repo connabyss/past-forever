@@ -97,6 +97,7 @@ if x ends in 7: found = yes    also is even, is odd, =, <, >, with else:
 3 ^ x   x ^ 5   mod   /        towers, powers, remainders, dividing (by anything with no 2 or 5 in it)
 sing 360 digits of x           its digits as music
 hunt c from 0 to 99:           run the lines below once for every c, and sort them by answer
+backwards(x)  digitsum(x)      also length(x) and palindrome(x); # or -- starts a comment
 ```
 
 ## Three honest answers
@@ -117,7 +118,7 @@ squares. Counts can go past forever too: count to forever, add one, and you get 
 separate checker that shares no code with the engine proves many answers a second time on every build, and a random
 cross-check ([tests/referee.js](tests/referee.js)) tries thousands of random loops against plain arithmetic: strong checks, not proofs. HOW_IT_KNOWS.md marks which answers get which.
 Where `proved` stops, rule by rule, is in **[SPEC.md](SPEC.md)**: the whole language with every rule tagged proved,
-tested or conjectured, a formal [grammar](grammar.ebnf), and [41 conformance programs](CONFORMANCE.md) with the exact
+tested or conjectured, a formal [grammar](grammar.ebnf), and [43 conformance programs](CONFORMANCE.md) with the exact
 output each must print, run on every build.
 
 ## Results and corrections

@@ -168,12 +168,14 @@ Spec: §3.
 show backwards(1230)
 show digitsum(999)
 show length(12345)
+show palindrome(1221)
 ```
 
 ```output
 321
 27
 5
+yes
 ```
 
 ## P10. Asking for more digits
@@ -669,4 +671,31 @@ x = 1
 
 ```error
 stopped: line 2: this line is pushed in too far
+```
+
+## P42. Error: forever − forever has no one answer
+
+Spec: §3, §8. Any whole number plus forever is forever.
+
+```pf
+count n = 0
+forever: n = n + 1
+show n − n
+```
+
+```error
+stopped: a count past forever cannot be taken away: any whole number plus forever is forever, so there is no one answer
+```
+
+## P43. Error: a count can't go below 0
+
+Spec: §3, §8.
+
+```pf
+count n = 3
+show n − 5
+```
+
+```error
+stopped: a count cannot go below 0: 3 − 5
 ```
