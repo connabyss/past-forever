@@ -10,6 +10,7 @@ MCP server with the tools run_program, language_guide and siege_attack_link.
 ## Read first
 
 - [README](https://github.com/connabyss/past-forever/blob/main/README.md): what it is, three runnable examples, how to install
+- [Spec](https://github.com/connabyss/past-forever/blob/main/SPEC.md): the language, exactly, with what is proved, tested or conjectured
 - [Language guide](https://github.com/connabyss/past-forever/blob/main/GUIDE.md): every statement and operator, with examples
 - [How it knows](https://github.com/connabyss/past-forever/blob/main/HOW_IT_KNOWS.md): every rule behind a "proved", and what is and isn't checked
 - [Notes for coding agents](https://github.com/connabyss/past-forever/blob/main/AGENTS.md): how to try it, and the dare

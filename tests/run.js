@@ -133,6 +133,14 @@ is(out('count n = 0\nforever:\n    forever: n = n + 1\nshow n'), 'forever × for
 is(out('count n = 0\nforever:\n    forever: n = n + 1\n    n = n + 5\nshow n\nn = n + 3\nforever: n = n + 2\nshow n'), 'forever × forever\nforever × forever + forever', 'a finite step is swallowed');
 is(out('count n = 7\nforever: n = n + 3\nshow n\nshow n × 2\nshow n × forever\nshow (n + 4) × 3'), 'forever\nforever × 2\nforever × forever\nforever × 3 + 4', 'count arithmetic');
 is(out('count n = forever\nshow n − 1'), 'stopped: there is no step just before forever, so that cannot be taken away', 'no step before forever');
+// forever − forever has no one answer (n + forever is forever for every n): a plain line that says so, not the line
+// about the step before forever; and a count can't go below 0
+is(out('count n = 0\nforever: n = n + 1\nshow n − n'), 'stopped: a count past forever cannot be taken away: any whole number plus forever is forever, so there is no one answer', 'forever − forever');
+is(out('count n = forever × 2\nshow n − forever'), 'stopped: a count past forever cannot be taken away: any whole number plus forever is forever, so there is no one answer', 'forever × 2 − forever');
+is(out('count n = 3\nshow n − 5'), 'stopped: a count cannot go below 0: 3 − 5', 'a count below 0');
+is(out('count n = 7\nshow n − 5\ncount m = forever + 3\nshow m − 2'), '2\nforever + 1', 'counts still subtract');
+// palindrome(n) works as a function too, like backwards(n) (it was a keyword only, so palindrome( ) could not be read)
+is(out('show palindrome(1221)\nshow palindrome(12)\nshow 121 is a palindrome'), 'yes\nno\nyes', 'palindrome( )');
 is(out('count hits = 0  n = 0\nforever: n = n + 1   if n × n ends in 9: hits = hits + 1\nshow hits'), 'forever', 'squares ending in 9: without end');
 is(out('count hits = 0  n = 0\nforever: n = n + 1   if n × n ends in 7: hits = hits + 1\nshow hits'), '0', 'squares ending in 7: none');
 is(out('count hits = 0  x = 3\nforever:\n    if x ends in 3: hits = hits + 1\n    x = x × 10\nshow hits\nshow x'), '1\n0', 'happens once, block form');
@@ -608,7 +616,7 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   is(typo.stderr, "I don't know the flag --wy. Try --why, --json, --set name=7 or --wav song.wav\n", 'cli: an unknown flag gets one plain line');
   const help = run(['--help']);
   is(help.status, 0, 'cli: --help exits 0');
-  has(help.stdout, 'use: node cli.js program.txt', 'cli: --help prints the usage');
+  has(help.stdout, 'use: node cli.js program.forever', 'cli: --help prints the usage');
 }
 
 // npm package: what `npx past-forever` installs must hold everything cli.js needs, and be publishable
@@ -624,6 +632,41 @@ is(out('x = 3 % 2\nshow x'), "stopped: line 1: % isn't a mark here. Write  3 mod
   }
   is(pkg.files.includes('examples/'), true, 'package.json: files ships the examples');
   is(pkg.repository && pkg.repository.url, 'git+https://github.com/connabyss/past-forever.git', 'package.json: repository matches, which npm provenance checks');
+}
+
+// editors/vscode: the VS Code highlighting knows every word the language knows, and .forever files run
+{
+  const root = path.join(__dirname, '..');
+  const src = fs.readFileSync(path.join(root, 'forever.js'), 'utf8');
+  const gram = fs.readFileSync(path.join(root, 'editors', 'vscode', 'syntaxes', 'past-forever.tmLanguage.json'), 'utf8');
+  const g = JSON.parse(gram);
+  const words = JSON.parse(src.match(/const KEYWORDS = new Set\((\[[^\]]*\])\)/)[1].replace(/'/g, '"'));
+  const funcs = [...src.match(/const FUNCS = \{([\s\S]*?)\n\};/)[1].matchAll(/^  ([a-z]+):/gm)].map((m) => m[1]);
+  is(words.length > 20 && funcs.length >= 4, true, 'editors/vscode: found the keyword and function lists in forever.js');
+  // only rules reachable from the top-level patterns count: a rule left out of every include colors nothing
+  const all = [], seen = new Set();
+  (function reach(rules) { for (const r of rules) {
+    if (r.include) { const k = r.include.slice(1); if (!seen.has(k)) { seen.add(k); reach([g.repository[k]]); } continue; }
+    if (r.match) all.push(r.match);
+    if (r.patterns) reach(r.patterns);
+  } })(g.patterns);
+  const live = all.join('\n').replace(/\\[bsSwWd]/g, ' ');  // \bforever: drop the escape so the word stands alone
+  for (const w of [...words, ...funcs, 'input']) is(new RegExp('\\b' + w + '\\b').test(live), true, 'editors/vscode: the grammar highlights ' + w);
+  is(all.every((re) => { try { new RegExp(re, 'u'); return true; } catch (e) { return false; } }), true, 'editors/vscode: every grammar pattern is a valid regex');
+  const ext = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'package.json'), 'utf8'));
+  is(ext.contributes.languages[0].extensions.join(','), '.forever', 'editors/vscode: the extension claims .forever files');
+  is(ext.contributes.grammars[0].scopeName, g.scopeName, 'editors/vscode: the extension points at the grammar it ships');
+  const lc = JSON.parse(fs.readFileSync(path.join(root, 'editors', 'vscode', 'language-configuration.json'), 'utf8'));
+  const rules = { increaseIndentPattern: lc.indentationRules.increaseIndentPattern, 'onEnterRules beforeText': lc.onEnterRules[0].beforeText };
+  for (const [name, re] of Object.entries(rules)) {  // checked one at a time: VS Code uses each on its own
+    const hits = (line) => new RegExp(re).test(line);
+    is(['forever:', 'if x is even:  # halve it', 'hunt c from 0 to 99:'].every(hits), true, 'editors/vscode: ' + name + ' indents after a line ending in :');
+    is(['show 1 # note:', 'show 1 -- note:', 'forever: x = x × x'].some(hits), false, 'editors/vscode: ' + name + " ignores a : inside a comment or mid-line");
+  }
+  const os = require('os'), cp = require('child_process');
+  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'pf-')), 'own_square.forever');
+  fs.copyFileSync(path.join(root, 'examples', 'own_square.txt'), tmp);
+  is(cp.spawnSync(process.execPath, [path.join(root, 'cli.js'), tmp], { encoding: 'utf8' }).stdout.split('\n')[0], '…918212890625', 'cli: a .forever file runs the same as a .txt one');
 }
 
 // #48: --json prints one JSON object that a program can read, for answers, errors and sing lines
