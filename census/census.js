@@ -33,7 +33,7 @@ const BRANCH = (f) => `${BLOB}/census/${f}`;
 //   cracked  a holdout a person proved (census/cracked.json, each with its issue)
 //   alarm    the two checkers disagree: a possible break
 //   notnum   Past Forever stopped: not an endless whole number (like a fraction with 2 or 5 underneath)
-//   failed   the engine crashed or ran out of time: the count stops rather than guess
+//   failed   the engine or the checker crashed or ran out of time: the count stops rather than guess
 //   other    anything else (the engine answered something the Siege doesn't judge)
 function status(claim, py, v) {
   if (v === "look") return "alarm";
@@ -60,11 +60,11 @@ async function judgeOne(l, tmp) {
   ]);
   let engine, py;
   try { engine = JSON.parse(e.out); } catch (_) { engine = { lines: [], error: e.err && e.err.killed ? "took longer than 40 seconds" : "it crashed" }; }
-  try { py = JSON.parse(p.out); } catch (_) { py = { says: "unsupported", proof: false, detail: p.err && p.err.killed ? "the checker took longer than 40 seconds" : "the checker crashed" }; }
+  try { py = JSON.parse(p.out); } catch (_) { py = { says: "unsupported", proof: false, crashed: true, detail: p.err && p.err.killed ? "the checker took longer than 40 seconds" : "the checker crashed" }; }
   const claim = engineClaim(engine);
   const j = verdict(claim, py);
   return {
-    id: l.id, fam: l.fam, src: l.src, status: status(claim, py, j.v), verdict: j.v,
+    id: l.id, fam: l.fam, src: l.src, status: py.crashed ? "failed" : status(claim, py, j.v), verdict: j.v,
     pf: claim.text.slice(0, 200), pfWhy: String((engine.lines[0] && engine.lines[0].why) || engine.error || "").slice(0, 400),
     py: py.says, pyProof: !!py.proof, pyDigits: py.digits || null, pyDetail: String(py.detail || "").slice(0, 200),
   };
@@ -331,6 +331,7 @@ function python(r) {
 function holdoutsPage(t) {
   const h = t.loops.filter((r) => r.status === "open");
   const s = t.loops.filter((r) => r.status === "seen");
+  const c = t.loops.filter((r) => r.status === "cracked");
   const table = (rs) => ["| loop | Past Forever | our checker | |", "|---|---|---|---|", ...rs.map((r) => `| ${code(one(r.src))} | ${r.pf} | ${python(r)} | ${rowLinks(r)} |`)];
   const out = [
     "# What stumps Past Forever",
@@ -346,7 +347,8 @@ function holdoutsPage(t) {
     "",
     "- **Prove it by hand**: press *crack it* and show the answer with your reasoning. A person checks it.",
     "- **Teach the engine**: a pull request that adds a rule to forever.js which solves it. The next count lists it under",
-    "  knockouts with your commit, and the referee makes sure the new rule never says a wrong `proved`.",
+    "  knockouts with your commit. The referee checks a big sample of loops, which catches most wrong rules but isn't a",
+    "  guarantee, so the pull request also shows why the rule is right.",
     "",
     `## Undecided (${num(h.length)})`,
     "",
@@ -359,6 +361,12 @@ function holdoutsPage(t) {
     "The answer is known (the proof is in the table), so here the job is teaching forever.js the rule.",
     "",
     ...(s.length ? table(s) : ["None right now."]),
+    "",
+    `## A person proved these (${num(c.length)})`,
+    "",
+    "Holdouts someone cracked by hand, each with the issue that shows the proof.",
+    "",
+    ...(c.length ? ["| loop | proved by | issue |", "|---|---|---|", ...c.map((r) => `| ${code(one(r.src))} | @${r.crackedBy} | [#${r.issue}](${ISSUE(r.issue)}) |`)] : ["None yet."]),
     "",
     "Shape by shape: " + t.families.map((f) => `[${f.id}](families/${f.id}.md)`).join(" · ") + ". How it works: [census/README.md](" + `${BLOB}/main/census/README.md` + ").",
     "",
@@ -421,7 +429,7 @@ async function main(args = process.argv.slice(2)) {
   const before = readJson(path.join(dir, "census.json"), null);
   const rows = await judgeAll(loops());
   const failed = rows.filter((r) => r.status === "failed");
-  if (failed.length) throw new Error(`the engine crashed or ran out of time on ${failed.length} loops, so nothing was written: ` + failed.slice(0, 10).map((r) => `${r.id} (${r.pfWhy})`).join(", "));
+  if (failed.length) throw new Error(`the engine or the checker crashed or ran out of time on ${failed.length} loops, so nothing was written: ` + failed.slice(0, 10).map((r) => `${r.id} (${r.pfWhy} / ${r.pyDetail})`).join(", "));
   const t = tally(rows, {
     cracked: readJson(path.join(__dirname, "cracked.json"), []), issues: issuesFile ? readJson(issuesFile, []) : [], before,
     at: new Date().toISOString(), commit: process.env.COMMIT || null, runUrl: process.env.RUN_URL || null,

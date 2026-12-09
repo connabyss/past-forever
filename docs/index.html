@@ -1406,6 +1406,24 @@ function branchLoop(m, loop, pure, start) {
   return true;
 }
 
+// a sum with one power in it and fixed numbers around it, in any order or bracketing (2 ^ x + 1 + 2, 3 + 2 ^ x):
+// the power and the whole number C ≥ 0 the rest adds up to, or null
+function towerAddend(e) {
+  const terms = [], walk = (y) => { if (y.t === 'bin' && y.op === '+') { walk(y.a); walk(y.b); } else terms.push(y); };
+  walk(e);
+  const pows = terms.filter((y) => y.t === 'bin' && y.op === '^' && readsIn(y, new Set()).size);
+  if (pows.length !== 1) return null;
+  let C = 0n;
+  for (const y of terms) {
+    if (y === pows[0]) continue;
+    if (readsIn(y, new Set()).size) return null;
+    let c; try { c = new Machine().ev(y); } catch (err) { return null; }
+    if (c.k !== 'num' || !qint(c.q)) return null;
+    C += c.q.n;
+  }
+  return C < 0n ? null : { pw: pows[0], C };
+}
+
 // ── B3. towers whose bottom has a 2 or 5 in it ──
 // x = B ^ x with B an ordinary whole number of 2 or more (2, 5, 6, 10 …), from an ordinary whole number of 0 or more.
 // Then every step is an ordinary whole number, and the numbers grow: B ^ x is bigger than x.  Once x is bigger than
@@ -1423,12 +1441,9 @@ function bigTowerLoop(m, body, pure, start) {
   // x = B ^ x, or with a fixed whole number C ≥ 0 added: x = B ^ x + C (the census, 12-09: x = 2 ^ x + 3 from 0)
   let C = 0n;
   if (e.t === 'bin' && e.op === '+') {
-    const side = (pw, c) => (pw.t === 'bin' && pw.op === '^' && !readsIn(c, new Set()).size ? [pw, c] : null);
-    const pc = side(e.a, e.b) || side(e.b, e.a);
+    const pc = towerAddend(e);
     if (!pc) return false;
-    let c; try { c = new Machine().ev(pc[1]); } catch (err) { return false; }
-    if (c.k !== 'num' || !qint(c.q) || c.q.n < 0n) return false;
-    e = pc[0]; C = c.q.n;
+    e = pc.pw; C = pc.C;
   }
   if (!(e.t === 'bin' && e.op === '^' && e.b.t === 'var' && e.b.name === v)) return false;
   if (readsIn(e.a, new Set()).size) return false;
@@ -1478,12 +1493,9 @@ function selfPowerLoop(m, body, pure, start) {
   // x = x ^ x, or with a fixed whole number C ≥ 0 added (the census, 12-09: x = x ^ x + 13 from 2)
   let C = 0n;
   if (e.t === 'bin' && e.op === '+') {
-    const side = (pw, c) => (pw.t === 'bin' && pw.op === '^' && !readsIn(c, new Set()).size ? [pw, c] : null);
-    const pc = side(e.a, e.b) || side(e.b, e.a);
+    const pc = towerAddend(e);
     if (!pc) return false;
-    let c; try { c = new Machine().ev(pc[1]); } catch (err) { return false; }
-    if (c.k !== 'num' || !qint(c.q) || c.q.n < 0n) return false;
-    e = pc[0]; C = c.q.n;
+    e = pc.pw; C = pc.C;
   }
   if (!(e.t === 'bin' && e.op === '^' && e.a.t === 'var' && e.a.name === v && e.b.t === 'var' && e.b.name === v)) return false;
   const x0v = start.get(v);

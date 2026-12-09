@@ -54,6 +54,18 @@ const row = (id, status, extra = {}) => ({ id, fam: id.split("/")[0], src: "x = 
     assert.strictEqual(by["flip/c=1"].status, "notnum");
   });
 
+  await check("a checker that crashes stops the count instead of hiding the loop", async () => {
+    if (process.platform === "win32") return;
+    const bin = fs.mkdtempSync(path.join(os.tmpdir(), "census-py-"));
+    fs.writeFileSync(path.join(bin, "python3"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+    const keep = process.env.PATH;
+    process.env.PATH = bin + path.delimiter + keep;
+    try {
+      const rows = await census.judgeAll(loops().filter((l) => l.id === "square/c=3"), 1);
+      assert.strictEqual(rows[0].status, "failed");
+    } finally { process.env.PATH = keep; }
+  });
+
   await check("a kind of loop with an open Siege issue isn't asked twice", () => {
     // written with Windows line ends, the way some browsers send an issue form
     const issues = [{ number: 128, body: "Attack 13:\r\n\r\n~~~text\r\nx = 2\r\nforever: x = x ^ x + 13\r\nshow x\r\n~~~\r\n" }];
@@ -76,6 +88,8 @@ const row = (id, status, extra = {}) => ({ id, fam: id.split("/")[0], src: "x = 
     assert.strictEqual(rows[2].crackedBy, "someone");
     assert.strictEqual(t.counts.open, 1);
     assert.strictEqual(t.counts.cracked, 1);
+    // the stumper list keeps the cracked one, with who proved it and the issue
+    assert.match(census.holdoutsPage({ ...t, history: [] }), /## A person proved these \(1\)[\s\S]*@someone \| \[#7\]/);
   });
 
   await check("the board and the pages link every loop", () => {

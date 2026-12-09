@@ -54,7 +54,7 @@ jobs:
           else
             echo "::error::Couldn't read the census branch"; exit 1
           fi
-          gh api "repos/$REPO/issues?labels=siege&state=open&per_page=100" --jq '[.[] | {number, body}]' > "$RUNNER_TEMP/issues.json"
+          gh api --paginate --slurp "repos/$REPO/issues?labels=siege&state=open&per_page=100" | jq '[.[][] | {number, body}]' > "$RUNNER_TEMP/issues.json"
       - name: Count
         shell: bash   # runs with -eo pipefail, so a failed count fails the step even through tee
         env:

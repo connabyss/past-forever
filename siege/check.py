@@ -342,13 +342,25 @@ def tower_form(f, x, mach):
         return False
     c = 0
     if f[0] == "+":
-        for add, top in ((f[1], f[2]), (f[2], f[1])):
-            if top[0] == "^" and not has_name(add):
-                v = mach.ev(add, None)
-                c, f = (v.exact if v.exact is not None and v.exact.denominator == 1 else -1), top
-                break
-        else:
+        terms = []
+
+        def walk(t):
+            if t[0] == "+":
+                walk(t[1])
+                walk(t[2])
+            else:
+                terms.append(t)
+        walk(f)
+        tops = [t for t in terms if has_name(t)]
+        if len(tops) != 1:
             return False
+        for t in terms:
+            if t is not tops[0]:
+                v = mach.ev(t, None)
+                if v.exact is None or v.exact.denominator != 1:
+                    return False
+                c += v.exact
+        f = tops[0]
     return f[0] == "^" and f[1][0] == "num" and f[1][1] >= 2 and f[2] == ("var",) and c >= 0
 
 

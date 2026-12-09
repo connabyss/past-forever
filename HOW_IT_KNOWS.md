@@ -75,7 +75,8 @@ the rest are checked by the robot referee only.
     `x = x + 1 ^ (1 + 0 × x)` the top stays 1), so it also checks that every top is at least 100, or it says
     `can't see the end`. From then on, for k ≥ 2,
     b ^ t's last k digits only depend on b's and t's (b's powers repeat after a number of steps that divides
-    10^k, and a 2 or 5 in b is used up k times over), so a ring of last digits never settles.
+    10^k, and a 2 or 5 in b is used up k times over once t ≥ k), so a ring of last digits never settles. It looks
+    at most 40 digits deep, and every top is at least 100 by then, so t ≥ k always holds.
 - None of these fit: `can't see the end`.
 
 ## Honest notes
