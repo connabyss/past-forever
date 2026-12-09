@@ -29,7 +29,7 @@ provenance for the exact tarball. With the [GitHub CLI](https://cli.github.com/)
 
 ```
 npm pack past-forever@<version>
-gh attestation verify past-forever-<version>.tgz --repo connabyss/past-forever
+gh attestation verify past-forever-<version>.tgz --repo connabyss/past-forever --signer-workflow connabyss/past-forever/.github/workflows/publish.yml
 ```
 
 A pass proves the file was built by this repo's `publish.yml` from the commit the attestation names (the
