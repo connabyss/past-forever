@@ -106,6 +106,10 @@ const row = (id, status, extra = {}) => ({ id, fam: id.split("/")[0], src: "x = 
     for (const wide of [true, false]) {
       const svg = census.board(t, wide);
       assert.match(svg, /IT SOLVES/);
+      // readable at real size: the wide board shows at about half size on GitHub, the phone one under half, so no text
+      // may go below 24 (wide) or 27 (phone) units, which comes out at 12px or more
+      const sizes = [...svg.matchAll(/<text[^>]*font-size="(\d+)"/g)].map((m) => +m[1]);
+      assert.ok(Math.min(...sizes) >= (wide ? 24 : 27), `smallest text is ${Math.min(...sizes)}`);
       assert.match(svg, /50\.0%/); // 1 of 2 real loops, rounded down
       assert.ok(!/NaN|undefined/.test(svg), "no broken numbers");
       assert.match(svg, /x = 2 \^ x \+ 1/);
