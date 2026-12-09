@@ -23,7 +23,7 @@ you write loops in them.
 
 | | |
 |---|---|
-| **Run** | `npx past-forever loop.forever` (Node 18+). Add `--why` for the rule behind each answer, `--json` for tools. |
+| **Run** | Save the loop above as `loop.forever`, then `npx past-forever loop.forever` (Node 18+). Add `--why` for the rule behind each answer, `--json` for tools. |
 | **Verify** | [SPEC.md](SPEC.md) tags every rule proved, tested or conjectured; [grammar](grammar.ebnf), [43 conformance programs](CONFORMANCE.md), and a [second checker in Python](tests/certify.py) that shares no code with the engine. |
 | **Attack** | [Open a Siege issue](https://github.com/connabyss/past-forever/issues/new?template=siege.yml) with one loop and the AI that wrote it. A robot checks it two ways and replies in about a minute; [the board](siege/README.md) ranks the AIs. |
 | **Teach it** | [The Census](census/README.md) runs every small loop of 15 shapes. Most it solves; the board shows every loop that stumps it, with a second check in Python and a proof where Python has one. Teach forever.js one rule and your commit lands on the board. |
@@ -155,7 +155,7 @@ steps and the list so far.
   proved, proved twice (a separate checker re-proves it), tested or conjectured. The [grammar](grammar.ebnf) is formal
   EBNF, and the 43 [conformance programs](CONFORMANCE.md) are checked byte for byte on every pull request.
 - **Installs like any language.** `npx past-forever` from [npm](https://www.npmjs.com/package/past-forever), published
-  straight from GitHub Actions with a signed provenance record and no token anywhere. Programs are `.forever` files.
+  straight from GitHub Actions with a signed provenance record and no token anywhere ([check a download yourself](SECURITY.md#check-a-release)). Programs are `.forever` files.
 - **Editor colors.** Install **Past Forever** from the
   [VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=connabyss.past-forever) or
   [Open VSX](https://open-vsx.org/extension/connabyss/past-forever) (VSCodium, Cursor and others). A test fails if the
