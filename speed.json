@@ -1,0 +1,17 @@
+{
+ "note": "One point per merge to main, from .github/workflows/speed.yml (bench/speed.js). Seconds are medians of 3 runs on a GitHub runner.",
+ "points": [
+  {
+   "job": "every example in examples/ (18 programs), 3 times each, one Node process",
+   "runs": 3,
+   "seconds": {
+    "forever": 5.038
+   },
+   "node": "v20.20.2",
+   "machine": "linux x64, 4 cores (GitHub runner)",
+   "sha": "84ad2461fb0130e2c8aefa96fbeed9246dcf788c",
+   "at": "2026-12-09T05:39:56Z",
+   "run": "https://github.com/connabyss/past-forever/actions/runs/48237197741"
+  }
+ ]
+}
