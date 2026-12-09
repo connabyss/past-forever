@@ -12,6 +12,18 @@
    "sha": "84ad2461fb0130e2c8aefa96fbeed9246dcf788c",
    "at": "2026-12-09T05:39:56Z",
    "run": "https://github.com/connabyss/past-forever/actions/runs/48237197741"
+  },
+  {
+   "job": "every example in examples/ (18 programs), 3 times each, one Node process",
+   "runs": 3,
+   "seconds": {
+    "forever": 4.597
+   },
+   "node": "v20.20.2",
+   "machine": "linux x64, 4 cores (GitHub runner)",
+   "sha": "ccc84864e8bc9686cd70adfe0f532db124c53dd3",
+   "at": "2026-12-09T06:07:37Z",
+   "run": "https://github.com/connabyss/past-forever/actions/runs/48241064271"
   }
  ]
 }
