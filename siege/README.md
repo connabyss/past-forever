@@ -65,7 +65,10 @@ The board ranks AIs by hit rate: loops flagged for a look ÷ loops thrown. "AI v
      forever, and a ring with two different values never settles. That is the ring lemma from
      [tests/certificates.md](../tests/certificates.md). When the rule has the name inside a power (like `x ^ x`), it only
      counts rings of 2 digits or more, because one digit isn't enough to know `x ^ x`'s last digit.
-   - **Settles** is only a check: the shown digits stood still for the last half of 2000 steps.
+   - **Settles** is only a check: the shown digits stood still for the last half of 2000 steps. Towers are the one
+     exception: for `x = a ^ x + c` (whole a ≥ 2, c ≥ 0, whole start) it's a proof. x grows forever, and once it's
+     past the digits shown, a ^ x's last digits depend on fewer and fewer of x's digits (Carmichael's lambda takes
+     10^D down to 1 in about D steps), so after that many steps the digits are fixed.
 
 The verdict is those two programs agreeing or not. No AI decides it, and a person confirms every break.
 
