@@ -71,7 +71,9 @@ the rest are checked by the robot referee only.
     and step n + 1 share n digits, and it settles (on …368379351911, the root of x × x = x + 10 that ends in 1).
   - Growing loops with the loop's own number in a power's top, like `x = 2 ^ x + x` or `x = x ^ (x + 1)`, built from
     `+ × ^` and whole numbers: such a rule never gets smaller when its input grows (as long as no power has 0 at the
-    bottom), so once one step goes up every later one does, and every top passes 100. From then on, for k ≥ 2,
+    bottom), so once one step goes up every later one does. Growing doesn't make every top big (in
+    `x = x + 1 ^ (1 + 0 × x)` the top stays 1), so it also checks that every top is at least 100, or it says
+    `can't see the end`. From then on, for k ≥ 2,
     b ^ t's last k digits only depend on b's and t's (b's powers repeat after a number of steps that divides
     10^k, and a 2 or 5 in b is used up k times over), so a ring of last digits never settles.
 - None of these fit: `can't see the end`.

@@ -464,6 +464,7 @@ is(out('x = 1\nforever: x = 1 / (x + 1)\nshow x').startsWith('stopped'), true, '
 // growing loops with the loop's own number in a power's top (the census, 12-09); siege/check.py proves the same rings
 is(out('x = 2\nforever: x = 2 ^ x + x\nshow x'), 'never settles', '2 ^ x + x never settles');
 has(F.text('x = 2\nforever: x = 2 ^ x + x\nwhy x'), 'every 25 steps', '2 ^ x + x: the 2-digit ring of 25');
+is(out('x = 20\nforever: x = 2 ^ x + x\nshow x'), 'never settles', '2 ^ x + x from 20: the first step is past the cap but still proves growth');
 is(out('x = 2\nforever: x = x ^ (x + 1) + 4\nshow x'), 'never settles', 'x ^ (x + 1) + 4 never settles');
 is(out('x = 1\nforever: x = 2 ^ x × x + 3\nshow x'), 'never settles', '2 ^ x × x + 3 never settles');
 is(out('x = 2\nforever: x = 0 ^ x + x\nshow x'), '2', 'a 0 at the bottom: no growth rule, the plain watch sees it stand still');

@@ -16,8 +16,10 @@ How it checks: it runs the rule on the last K digits only (K = the digits shown 
   the last k digits of this one. So the moment the last k digits come back to a value they had before, they go round
   that same ring forever. If the ring holds two different values, the loop never settles (the ring lemma, the same
   textbook fact tests/certify.py uses).
-- SETTLES is only a check, not a proof: the shown digits didn't move for the last half of the run. One exception is
-  a proof: a tower x = a ^ x + c (whole a >= 2, c >= 0, whole start), by Carmichael's lambda (see tower_proof).
+- SETTLES is only a check, not a proof: the shown digits didn't move for the last half of the run. Two exceptions
+  are proofs: a tower x = a ^ x + c (whole a >= 2, c >= 0, whole start), by Carmichael's lambda (see tower_proof), and
+  x = c / x + d when 10 divides c and d and the start have no 2 or 5 in them: each step fixes one more digit
+  (see flip_proof).
 
 Pure steps: + − × are fine on the last digits alone. So is / by a number with no 2 or 5 in it. a ^ b is too, once b is
 at least K (or a has no 2 or 5 in it): then a ^ b's last K digits only depend on b's last K digits, because
@@ -275,11 +277,13 @@ def check(src):
                 "proof": True, "detail": "no loop: the number itself"}
     f = parse(rule, var)
     seq, pure = [x.res], [True]
-    tower = tower_form(f, x)  # x = a ^ x + c: settling can be proved, see tower_proof
+    tower = tower_form(f, x, mach)  # x = a ^ x + c: settling can be proved, see tower_proof
     flip = flip_form(f)  # x = c / x + d: settling can be proved, see flip_proof
     start_res = x.res
     past = [whole_at_least(x, D)]  # x is a whole number of at least D, at each step
-    for _ in range(STEPS):
+    # a tower's proof needs about D steps past the point where x is big, so deep requests get the steps they need
+    steps = max(STEPS, carmichael_chain(D) + 50) if tower else STEPS
+    for _ in range(steps):
         mach.pure = True
         x = mach.ev(f, x)
         seq.append(x.res)
@@ -330,17 +334,19 @@ def check(src):
     return {"says": "unknown", "proof": False, "detail": "no ring found and the digits didn't stand still"}
 
 
-def tower_form(f, x):
+def tower_form(f, x, mach):
     """True for x = a ^ x + c (or a ^ x, or c + a ^ x) with whole a >= 2 and c >= 0, from a whole start >= 0.
-    Then every step is bigger than the one before (a ^ x >= x + 1), so x grows past any size."""
+    c may be written as any sum without the name in it, like 1 + 2. Then every step is bigger than the one before
+    (a ^ x >= x + 1), so x grows past any size."""
     if x.exact is None or x.exact.denominator != 1 or x.exact < 0:
         return False
     c = 0
     if f[0] == "+":
-        if f[1][0] == "num" and f[2][0] == "^":
-            c, f = f[1][1], f[2]
-        elif f[2][0] == "num" and f[1][0] == "^":
-            c, f = f[2][1], f[1]
+        for add, top in ((f[1], f[2]), (f[2], f[1])):
+            if top[0] == "^" and not has_name(add):
+                v = mach.ev(add, None)
+                c, f = (v.exact if v.exact is not None and v.exact.denominator == 1 else -1), top
+                break
         else:
             return False
     return f[0] == "^" and f[1][0] == "num" and f[1][1] >= 2 and f[2] == ("var",) and c >= 0

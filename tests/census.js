@@ -32,7 +32,10 @@ const row = (id, status, extra = {}) => ({ id, fam: id.split("/")[0], src: "x = 
     assert.strictEqual(s({ kind: "cantsee" }, {}, "held"), "open");
     assert.strictEqual(s({ kind: "cantsee" }, {}, "unchecked"), "open");
     assert.strictEqual(s({ kind: "settles" }, {}, "look"), "alarm");
-    assert.strictEqual(s({ kind: "noclaim" }, {}, "noclaim"), "notnum");
+    assert.strictEqual(s({ kind: "noclaim", text: "stopped: 2 does not go into 1. Here you can divide by anything except" }, {}, "noclaim"), "notnum");
+    // a crash or a timeout is not a fraction: it must not drop out of the count as "not allowed"
+    assert.strictEqual(s({ kind: "noclaim", text: "stopped: took longer than 40 seconds" }, {}, "noclaim"), "failed");
+    assert.strictEqual(s({ kind: "noclaim", text: "stopped: it crashed" }, {}, "noclaim"), "failed");
   });
 
   await check("the real checkers sort four real loops", async () => {
@@ -52,7 +55,8 @@ const row = (id, status, extra = {}) => ({ id, fam: id.split("/")[0], src: "x = 
   });
 
   await check("a kind of loop with an open Siege issue isn't asked twice", () => {
-    const issues = [{ number: 128, body: "Attack 13:\n\n~~~text\nx = 2\nforever: x = x ^ x + 13\nshow x\n~~~\n" }];
+    // written with Windows line ends, the way some browsers send an issue form
+    const issues = [{ number: 128, body: "Attack 13:\r\n\r\n~~~text\r\nx = 2\r\nforever: x = x ^ x + 13\r\nshow x\r\n~~~\r\n" }];
     const seenA = row("self-power/s=2,c=5", "seen", { src: "x = 2\nforever: x = x ^ x + 5\nshow x" });
     const seenB = row("flip/c=2", "seen", { src: "x = 1\nforever: x = 1 / (x + 2)\nshow x" });
     const seenC = row("flip/c=8", "seen", { src: "x = 1\nforever: x = 1 / (x + 8)\nshow x" });
@@ -63,10 +67,11 @@ const row = (id, status, extra = {}) => ({ id, fam: id.split("/")[0], src: "x = 
   });
 
   await check("a person's crack and an engine's knockout both show", () => {
-    const before = { loops: [{ id: "tower/a=2,c=0", status: "open" }, { id: "tower/a=2,c=1", status: "open" }] };
-    const rows = [row("tower/a=2,c=0", "decided", { pf: "…353432948736" }), row("tower/a=2,c=1", "open"), row("tower/a=2,c=2", "open")];
+    const before = { loops: [{ id: "tower/a=2,c=0", status: "open" }, { id: "tower/a=2,c=1", status: "open" }, { id: "tower/a=2,c=3", status: "cracked" }] };
+    const rows = [row("tower/a=2,c=0", "decided", { pf: "…353432948736" }), row("tower/a=2,c=1", "open"), row("tower/a=2,c=2", "open"), row("tower/a=2,c=3", "decided")];
     const t = census.tally(rows, { before, cracked: [{ id: "tower/a=2,c=2", who: "someone", issue: 7 }], at: "2026-12-10T00:00:00Z", commit: "abc1234def" });
-    assert.deepStrictEqual(t.knocked.map((k) => [k.id, k.from, k.commit]), [["tower/a=2,c=0", "open", "abc1234def"]]);
+    // a loop a person cracked by hand still counts as a knockout when the engine learns it
+    assert.deepStrictEqual(t.knocked.map((k) => [k.id, k.from, k.commit]), [["tower/a=2,c=0", "open", "abc1234def"], ["tower/a=2,c=3", "cracked", "abc1234def"]]);
     assert.strictEqual(rows[2].status, "cracked");
     assert.strictEqual(rows[2].crackedBy, "someone");
     assert.strictEqual(t.counts.open, 1);

@@ -33,11 +33,12 @@ const BRANCH = (f) => `${BLOB}/census/${f}`;
 //   cracked  a holdout a person proved (census/cracked.json, each with its issue)
 //   alarm    the two checkers disagree: a possible break
 //   notnum   Past Forever stopped: not an endless whole number (like a fraction with 2 or 5 underneath)
+//   failed   the engine crashed or ran out of time: the count stops rather than guess
 //   other    anything else (the engine answered something the Siege doesn't judge)
 function status(claim, py, v) {
   if (v === "look") return "alarm";
   if (v === "see") return "seen";
-  if (claim.kind === "noclaim") return "notnum";
+  if (claim.kind === "noclaim") return /does not go into/.test(claim.text) ? "notnum" : "failed";
   if (claim.kind === "cantsee") return "open";
   if (claim.kind === "settles" || claim.kind === "never") return "decided";
   return "other";
@@ -110,7 +111,7 @@ function tally(rows, { cracked = [], issues = [], before = null, at, commit, run
     }
   }
   const was = new Map(((before && before.loops) || []).map((r) => [r.id, r.status]));
-  const knocked = rows.filter((r) => r.status === "decided" && ["open", "seen"].includes(was.get(r.id)))
+  const knocked = rows.filter((r) => r.status === "decided" && ["open", "seen", "cracked"].includes(was.get(r.id)))
     .map((r) => ({ at, id: r.id, src: r.src, from: was.get(r.id), pf: r.pf, commit, run: runUrl }));
   const counts = { loops: rows.length };
   for (const k of ["decided", "seen", "open", "cracked", "alarm", "notnum", "other"]) counts[k] = rows.filter((r) => r.status === k).length;
@@ -419,6 +420,8 @@ async function main(args = process.argv.slice(2)) {
   const [dir, issuesFile] = args;
   const before = readJson(path.join(dir, "census.json"), null);
   const rows = await judgeAll(loops());
+  const failed = rows.filter((r) => r.status === "failed");
+  if (failed.length) throw new Error(`the engine crashed or ran out of time on ${failed.length} loops, so nothing was written: ` + failed.slice(0, 10).map((r) => `${r.id} (${r.pfWhy})`).join(", "));
   const t = tally(rows, {
     cracked: readJson(path.join(__dirname, "cracked.json"), []), issues: issuesFile ? readJson(issuesFile, []) : [], before,
     at: new Date().toISOString(), commit: process.env.COMMIT || null, runUrl: process.env.RUN_URL || null,

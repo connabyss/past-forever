@@ -44,7 +44,7 @@ function issueShapes(issues) {
   for (const is of issues || []) {
     const re = /(```|~~~)[^\n]*\n([\s\S]*?)\n?\1/g;
     let b;
-    while ((b = re.exec(is.body || ""))) if (/forever:/.test(b[2])) out.add(b[2].trim().replace(/\d+/g, "N"));
+    while ((b = re.exec(String(is.body || "").replace(/\r/g, "")))) if (/forever:/.test(b[2])) out.add(b[2].trim().replace(/\d+/g, "N"));
   }
   return out;
 }
