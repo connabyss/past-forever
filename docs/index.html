@@ -1664,7 +1664,7 @@ function growingPowerLoop(m, body, pure, start) {
   const topsBig = (xv) => tops.every((y) => ev(y, xv).lb >= 100n);
   while (!(growing && topsBig(x))) {
     const next = ev(e, x);
-    if (!growing && x.lb < CAP && next.lb < CAP && next.lb >= x.lb && bottoms(x)) growing = true;
+    if (!growing && x.lb < CAP && next.lb >= x.lb && bottoms(x)) growing = true;   // a capped next.lb is still a lower bound
     if (!growing && x.lb >= CAP) return false;
     x = next; n++;
     if (n > 40) return false;
