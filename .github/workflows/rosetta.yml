@@ -1,0 +1,47 @@
+name: rosetta
+# Weekly: pull every Rosetta Code task, score which ones Past Forever and Trawl are genuinely good at, run every
+# solution we keep in rosetta/ through the real interpreter, and put the task list + report on the `rosetta` branch
+# (one commit, replaced each time), so main's history stays clean. Nothing is posted to Rosetta Code: that's a
+# person's call, with the paste-ready text from the report. No AI and no key.
+on:
+  schedule:
+    - cron: "17 6 * * 1"  # Mondays 06:17 UTC
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-dll4f0]  # TEMP: first data pull from the PR branch; removed before merge
+    paths: [rosetta/**, .github/workflows/rosetta.yml]
+
+permissions: {}
+
+concurrency:
+  group: rosetta
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    if: github.repository == 'connabyss/past-forever'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write  # the rosetta branch (never main)
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version: "3.12" }
+      - name: Pull the task list
+        run: |
+          mkdir -p "$RUNNER_TEMP/pub"
+          python rosetta/fetch.py "$RUNNER_TEMP/pub/tasks.json"
+      - name: Put it on the rosetta branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          cd "$RUNNER_TEMP/pub"
+          git init -q && git checkout -q --orphan rosetta
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898828+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "rosetta: task list $(date -u +%Y-%m-%d)"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" rosetta
