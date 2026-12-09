@@ -424,10 +424,11 @@ function write(dir, t) {
   if (t.fresh.length) fs.writeFileSync(path.join(dir, "out", "census_issue.md"), issueText(t));
 }
 
-async function main(args = process.argv.slice(2)) {
+// judge is the two checkers; a test passes a stand-in so it can force a crash
+async function main(args = process.argv.slice(2), judge = judgeAll) {
   const [dir, issuesFile] = args;
   const before = readJson(path.join(dir, "census.json"), null);
-  const rows = await judgeAll(loops());
+  const rows = await judge(loops());
   const failed = rows.filter((r) => r.status === "failed");
   if (failed.length) throw new Error(`the engine or the checker crashed or ran out of time on ${failed.length} loops, so nothing was written: ` + failed.slice(0, 10).map((r) => `${r.id} (${r.pfWhy} / ${r.pyDetail})`).join(", "));
   const t = tally(rows, {
@@ -439,5 +440,5 @@ async function main(args = process.argv.slice(2)) {
   console.log(`census: ${c.loops} loops, ${c.decided} decided, ${c.seen} our checker proved, ${c.open} nobody's proved, ${c.cracked} cracked, ${c.alarm} disagree, ${c.notnum} not numbers; ${t.knocked.length} knocked out since last time; ${t.fresh.length} new kinds for an issue`);
 }
 
-module.exports = { status, shape, issueShapes, tally, board, holdoutsPage, familyPage, issueText, judgeAll, write, PLAY, CRACK };
+module.exports = { main, status, shape, issueShapes, tally, board, holdoutsPage, familyPage, issueText, judgeAll, write, PLAY, CRACK };
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

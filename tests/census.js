@@ -66,6 +66,13 @@ const row = (id, status, extra = {}) => ({ id, fam: id.split("/")[0], src: "x = 
     } finally { process.env.PATH = keep; }
   });
 
+  await check("a count with a crash in it writes nothing", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "census-main-"));
+    const judge = async (ls) => ls.slice(0, 2).map((l, i) => row(l.id, i ? "failed" : "decided", { src: l.src, pfWhy: "it crashed" }));
+    await assert.rejects(census.main([dir], judge), /crashed or ran out of time on 1 loops/);
+    assert.deepStrictEqual(fs.readdirSync(dir), []);
+  });
+
   await check("a kind of loop with an open Siege issue isn't asked twice", () => {
     // written with Windows line ends, the way some browsers send an issue form
     const issues = [{ number: 128, body: "Attack 13:\r\n\r\n~~~text\r\nx = 2\r\nforever: x = x ^ x + 13\r\nshow x\r\n~~~\r\n" }];
