@@ -178,7 +178,7 @@ function board(t, wide) {
   const pct = tried(c) ? Math.floor((1000 * c.decided) / tried(c)) / 10 : 0;
   const sunLabel = { top: "IT SOLVES", topSize: HEAD, big: pct.toFixed(1) + "%", size: 56, color: C.mint };
   const others = c.seen + c.cracked;      // Past Forever can't, but they're proved another way
-  const line2 = `Past Forever solves ${num(c.decided)} of ${num(tried(c))}.` + (others ? ` ${num(others)} more are proved another way.` : "");
+  const line2 = `Past Forever solves ${num(c.decided)} of ${num(tried(c))}.`;   // the "proved elsewhere" stat below carries the rest
   const cta = c.open ? (c.open === 1 ? "> CRACK THE LAST ONE" : `> CRACK THE LAST ${num(c.open)}`) : "> TEACH IT MORE";
   if (wide) {
     parts.push(text(L, 110, "THE PAST FOREVER CENSUS", 60, C.mint, 'font-weight="bold"'));
@@ -248,7 +248,7 @@ function board(t, wide) {
     if (wide) {
       parts.push(text(L, y + 16, fam.rule, BODY, C.white));
       parts.push(text(L, y + 50, fam.note, SMALL, DIM));
-      parts.push(bar(700, y + 2, 540, 40, f, SMALL));
+      parts.push(bar(700, y + 2, 440, 40, f, SMALL));   // ends at 1140, leaving room for "10 proved elsewhere"
       parts.push(text(R, y + 32, right, BODY, col, 'text-anchor="end" font-weight="bold"'));
       y += 80;
     } else {
