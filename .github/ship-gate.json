@@ -12,6 +12,30 @@
     {
       "name": "sing",
       "html": "docs/sing.html"
+    },
+    {
+      "name": "README.es",
+      "markdown": "docs/i18n/README.es.md"
+    },
+    {
+      "name": "README.pt-BR",
+      "markdown": "docs/i18n/README.pt-BR.md"
+    },
+    {
+      "name": "README.zh-CN",
+      "markdown": "docs/i18n/README.zh-CN.md"
+    },
+    {
+      "name": "README.vi",
+      "markdown": "docs/i18n/README.vi.md"
+    },
+    {
+      "name": "README.ja",
+      "markdown": "docs/i18n/README.ja.md"
+    },
+    {
+      "name": "README.ko",
+      "markdown": "docs/i18n/README.ko.md"
     }
   ],
   "min_tap": {
