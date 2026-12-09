@@ -24,8 +24,10 @@ get an answer within a week, and credit if you'd like it.
 ## Check a release
 
 Every npm release is published from `.github/workflows/publish.yml` with npm's signed provenance:
-`npm audit signatures` in a project that installed it checks that. Releases after 0.2.2 also carry GitHub's own build
-provenance for the exact tarball. With the [GitHub CLI](https://cli.github.com/):
+`npm audit signatures` in a project that installed it checks that. Releases after 0.2.2 normally also carry GitHub's own
+build provenance for the exact tarball. The publish run signs it only when its own commit is the tag's commit, so a
+release published while `main` had already moved on has none: its run log says so, and the command below fails for
+it (npm's own provenance above still holds). With the [GitHub CLI](https://cli.github.com/):
 
 ```
 npm pack past-forever@<version>
