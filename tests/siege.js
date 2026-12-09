@@ -66,6 +66,8 @@ check("a tower x = a ^ x + c settles, and the checker proves it (Carmichael's la
   assert.deepStrictEqual([y.says, y.proof, y.digits], ["settles", true, "836425781251"]);
   const w = py("x = 0\nforever: x = 2 ^ x + 1 + 2\nshow x\n"); // the same, read as (2 ^ x + 1) + 2
   assert.deepStrictEqual([w.says, w.proof, w.digits], ["settles", true, "836425781251"]);
+  const g = py("x = 0\nforever: x = 2 ^ x + (1 / 3 + 8 / 3)\nshow x\n"); // thirds that add up to 3
+  assert.deepStrictEqual([g.says, g.proof, g.digits], ["settles", true, "836425781251"]);
   // a minus can shrink x, so no tower proof: back to a plain check
   assert.strictEqual(py("x = 5\nforever: x = 2 ^ x - 3\nshow x\n").proof, false);
 });

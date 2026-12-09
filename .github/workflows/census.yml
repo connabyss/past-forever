@@ -54,6 +54,7 @@ jobs:
           else
             echo "::error::Couldn't read the census branch"; exit 1
           fi
+          set -o pipefail   # a failed fetch must stop the count, not leave jq an empty list
           gh api --paginate --slurp "repos/$REPO/issues?labels=siege&state=open&per_page=100" | jq '[.[][] | {number, body}]' > "$RUNNER_TEMP/issues.json"
       - name: Count
         shell: bash   # runs with -eo pipefail, so a failed count fails the step even through tee

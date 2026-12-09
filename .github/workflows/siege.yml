@@ -73,7 +73,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          gh api "repos/$REPO/issues?labels=siege&state=open&per_page=100" --jq '[.[] | {number, body}]' > "$RUNNER_TEMP/issues.json" || echo '[]' > "$RUNNER_TEMP/issues.json"
+          (set -o pipefail; gh api --paginate --slurp "repos/$REPO/issues?labels=siege&state=open&per_page=100" | jq '[.[][] | {number, body}]' > "$RUNNER_TEMP/issues.json") || echo '[]' > "$RUNNER_TEMP/issues.json"
           node siege/house.js "$RUNNER_TEMP/data" 12 "$(date -u +%Y%m%d)" "$RUNNER_TEMP/issues.json"
       - name: Repaint the board and the cards
         run: node siege/board.js "$RUNNER_TEMP/data" "$RUNNER_TEMP/sign.json" | tee -a "$GITHUB_STEP_SUMMARY"

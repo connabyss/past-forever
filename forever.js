@@ -1106,7 +1106,7 @@ function branchLoop(m, loop, pure, start) {
 // a sum with one power in it and fixed numbers around it, in any order or bracketing (2 ^ x + 1 + 2, 3 + 2 ^ x):
 // the power and the whole number C ≥ 0 the rest adds up to, or null
 function towerAddend(e) {
-  const terms = [], walk = (y) => { if (y.t === 'bin' && y.op === '+') { walk(y.a); walk(y.b); } else terms.push(y); };
+  const terms = [], walk = (y) => { if (y.t === 'bin' && y.op === '+' && readsIn(y, new Set()).size) { walk(y.a); walk(y.b); } else terms.push(y); };
   walk(e);
   const pows = terms.filter((y) => y.t === 'bin' && y.op === '^' && readsIn(y, new Set()).size);
   if (pows.length !== 1) return null;

@@ -344,8 +344,8 @@ def tower_form(f, x, mach):
     if f[0] == "+":
         terms = []
 
-        def walk(t):
-            if t[0] == "+":
+        def walk(t):  # a name-free group like (1 / 3 + 2 / 3) stays whole, so it adds up before the whole-number check
+            if t[0] == "+" and has_name(t):
                 walk(t[1])
                 walk(t[2])
             else:
