@@ -33,13 +33,14 @@ def engine(path, how):
 
 
 def run(cmd, timeout=120):
-    """What cmd prints. Spaces at the end of a line and the newline at the very end don't count (Trawl's `.` prints
-    a space after every number); everything else, blank lines included, must match."""
+    """What cmd prints. Spaces at the end of a line and blank lines at the very end don't count (Trawl's `.` prints
+    a space after every number, and a closing `cr` leaves a blank line); everything else, inner blank lines included,
+    must match."""
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=timeout, cwd=ROOT, env=env)
     if done.returncode != 0:
         raise RuntimeError(f"exit {done.returncode}: {done.stderr.strip()[:300]}")
-    return "\n".join(line.rstrip() for line in done.stdout.rstrip("\n").split("\n"))
+    return "\n".join(line.rstrip(" ") for line in done.stdout.rstrip("\n").split("\n"))
 
 
 def wiki(task, prose, code, output):
@@ -65,7 +66,7 @@ def main():
             prose = path.with_suffix(".md").read_text(encoding="utf-8")
             notes = dict(re.findall(r"<!-- (\w+): (.*?) -->", prose))
             got = run(engine(path, notes.get("engine", "run")), timeout=600)
-            want = run([sys.executable, "-I", str(path.with_suffix(".py"))], timeout=600)
+            want = run([sys.executable, "-I", "-X", "utf8", str(path.with_suffix(".py"))], timeout=600)
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as err:
             print(f"FAIL  {name}: {err}")
             failed += 1
