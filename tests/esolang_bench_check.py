@@ -6,6 +6,7 @@ No network: EsoLang-Bench's own package isn't fetched. A stand-in package with t
 the adapter loads as theirs would load it.
 """
 import importlib
+import os
 import json
 import subprocess
 import sys
@@ -50,6 +51,10 @@ res = I.run("x = \n")
 check(res.error_type == "compile_error" and res.exit_code == 1, "a program it can't read is a compile_error")
 res = I.run("show 1 / 2\n")
 check(res.error_type == "runtime_error" and "does not go into" in res.stderr, "1 / 2 is a runtime_error with the engine's words")
+res = I.run("show 1\nif 1: show 2\n")
+check(res.error_type == "runtime_error" and res.stdout == "1\n", "a program that reads fine but stops on line 2 is a runtime_error, and keeps what it printed")
+res = I.run("show 0.5\n")
+check(res.error_type == "compile_error", "a decimal point is a compile_error")
 res = I.run("input fans\ninput stars\nshow fans + stars\n", "fans=41\nstars=2\n")
 check(res.error_type == "ok" and res.stdout == "43\n", "stdin name=value lines fill the inputs")
 res = I.run("input fans = 1\nshow fans\n", b"fans=6\n")
@@ -66,12 +71,16 @@ with tempfile.TemporaryDirectory() as tmp:
         "from dataclasses import dataclass\n"
         "@dataclass\nclass ExecutionResult:\n    stdout: str\n    stderr: str\n    exit_code: int\n    error_type: str\n    trace: object = None\n"
         "class BaseInterpreter:\n    language_name = 'unknown'\n", encoding="utf-8")
-    (pkg / "past_forever.py").write_text((BENCH / "pf_interpreter.py").read_text(encoding="utf-8").replace(
-        'str(Path(__file__).resolve().parents[2] / "cli.js")', repr(str(ROOT / "cli.js"))), encoding="utf-8")
+    # copied unchanged: outside this repo it can't find the engine until PAST_FOREVER_DIR says where
+    (pkg / "past_forever.py").write_text((BENCH / "pf_interpreter.py").read_text(encoding="utf-8"), encoding="utf-8")
     sys.path.insert(0, tmp)
     mod = importlib.import_module("fake_interpreters.past_forever")
     base = importlib.import_module("fake_interpreters.base")
     check(issubclass(mod.PastForeverInterpreter, base.BaseInterpreter), "inside their package it subclasses their BaseInterpreter")
+    os.environ.pop("PAST_FOREVER_DIR", None)
+    lost = mod.PastForeverInterpreter().run("show 1\n")
+    check(lost.error_type == "internal_error" and "PAST_FOREVER_DIR" in lost.stderr, "with no engine to find, it says to set PAST_FOREVER_DIR")
+    os.environ["PAST_FOREVER_DIR"] = str(ROOT)
     out = mod.PastForeverInterpreter().run("show 1 / 3\n")
     check(isinstance(out, base.ExecutionResult) and out.stdout.startswith("…666666666667"), "and returns their ExecutionResult")
 

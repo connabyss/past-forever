@@ -9,7 +9,7 @@ This folder puts Past Forever in the benchmark's own formats, so it can be run n
 |---|---|
 | [past_forever_output_pred.json](past_forever_output_pred.json) | 20 "what does this program print?" problems, 5 per tier, in the exact shape of EsoLang-Bench's `esolang_output_pred.json` |
 | [build.js](build.js) | writes that file; every `expected_output` is printed by the engine, never typed by hand |
-| [pf_interpreter.py](pf_interpreter.py) | Past Forever behind EsoLang-Bench's interpreter interface (`run(code, stdin, timeout_seconds)` returning an `ExecutionResult`), by calling `node cli.js -` |
+| [pf_interpreter.py](pf_interpreter.py) | Past Forever behind EsoLang-Bench's interpreter interface (`run(code, stdin, timeout_seconds)` returning an `ExecutionResult`), by calling `node cli.js -`. Copied into their repo, set `PAST_FOREVER_DIR` to a Past Forever checkout |
 
 `node bench/esolang-bench/build.js --check` and `python3 tests/esolang_bench_check.py` run in CI. The second runs all
 20 problems through the adapter and checks the adapter loads as a module inside a package shaped like theirs.
