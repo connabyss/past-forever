@@ -35,7 +35,7 @@ you write loops in them.
 
 <p align="center"><a href="https://connabyss.github.io/past-forever/"><picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/connabyss/past-forever/main/media/playground-phone.gif"><img src="media/playground.gif" width="752" alt="Recorded in the playground. It opens on the answer: x = 5, forever: x = x × x lights the Settles lamp and gives …918212890625. Then typing x = 1 / 7 and pressing Run gives …857142857143, and x × 7 gives exactly 1, and the squaring loop runs again."></picture></a></p>
 
-<p align="center"><img src="media/hero.gif" width="460" alt="5 squared again and again: the digits on the right freeze one or more at a time, and Past Forever gives the final ending ...918212890625"></p>
+<p align="center"><picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/connabyss/past-forever/main/media/hero-phone.gif"><img src="media/hero.gif" width="560" alt="5 squared again and again: the digits on the right freeze one or more at a time, and Past Forever gives the final ending ...918212890625"></picture></p>
 
 **Try it in 10 seconds** (Node 18+, no dependencies):
 
