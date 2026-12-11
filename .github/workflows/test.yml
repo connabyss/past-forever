@@ -60,6 +60,8 @@ jobs:
         run: python3 tests/welcome_check.py
       - name: the thank-you never offers a starter an open pull request already fixes (no network)
         run: python3 tests/welcome_offer_check.py
+      - name: the PR desk leaves one friendly note and claims a starter a pull request fixes (no network)
+        run: python3 tests/pr_desk_check.py
       - name: the Findability check judges first-screen boxes right, and its payoffs lead the README (no browser)
         run: python3 tests/findability_check.py
       - name: the org chart robots (README smoke, next-issue nudge, first-response clock) on made-up data (no network)

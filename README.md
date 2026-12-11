@@ -235,4 +235,9 @@ with Claude Code, and the liar loops turned up while searching with it.
 
 MIT license. The piano roll's paper is Paper 001 from [ambientCG](https://ambientcg.com/view?id=Paper001), CC0.
 
+Also by me:
+
+- [Bite](https://github.com/connabyss/bite), a tool that checks whether the "fixed" in your recent commits is actually true.
+- [Trawl](https://github.com/connabyss/trawl), a small language for hunting patterns in the integers, with a native compiler.
+
 <sub>Read this in: [Tiếng Việt](docs/i18n/README.vi.md) · [Español](docs/i18n/README.es.md) · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [한국어](docs/i18n/README.ko.md)</sub>
