@@ -623,9 +623,11 @@ def inherited(head):
     pictures, with the words in another language. So the problems the English page already has (ignored ones too)
     are older problems on the translation, up to as many of each kind (size + check) as the English page shows.
     Anything past that, or a kind the English page doesn't have, is still new. (PF PR 188, 12-11: full translations
-    showed the English page's known badge, code and picture rows as 118 "new" problems.)"""
+    showed the English page's known badge, code and picture rows as 118 "new" problems.) Contrast is not compared
+    across pages: a group's score is its worst sampled run, and the two pages sample different runs of the same CSS
+    (the first try read code tokens at 1.1:1 on translations and 2.5:1 on English). cmd_diff compares a translation
+    with its own base copy instead, so a translation that gets fainter or grows a kind is still new."""
     english = (head["pages"].get("README") or {}).get("findings") or []
-    scores = {(f["viewport"], f["check"], f["target"]): f["score"] for f in english if "score" in f}
     out = {}
     for p, e in head["pages"].items():
         if not p.startswith("README."):
@@ -636,11 +638,10 @@ def inherited(head):
             budget[k] = budget.get(k, 0) + f.get("count", 1)
         mine = [f for f in e["findings"] if not f.get("ignored")]
         # the exact same row first (a badge, a code token, a picture), then the rest of the kind's budget
-        for f in sorted(mine, key=lambda f: (f["viewport"], f["check"], f["target"]) not in scores
-                        and (f["viewport"], f["check"], f["target"]) not in {(g["viewport"], g["check"], g["target"]) for g in english}):
+        rows = {(g["viewport"], g["check"], g["target"]) for g in english}
+        for f in sorted(mine, key=lambda f: (f["viewport"], f["check"], f["target"]) not in rows):
             k, n = (f["viewport"], f["check"]), f.get("count", 1)
-            fainter = "score" in f and scores.get(k + (f["target"],), 99) - 0.2 > f["score"]
-            if budget.get(k, 0) >= n and f["check"] != "unchecked" and not fainter:
+            if budget.get(k, 0) >= n and f["check"] != "unchecked":
                 budget[k] -= n
                 out[key(p, f)] = True
     return out
@@ -680,7 +681,9 @@ def cmd_diff(args):
             # this pull request didn't change can't have new problems (live content just wobbles run to run)
             same_page = bool(e.get("fingerprint")) and base_prints.get(p) == e.get("fingerprint") or p in base_broken
             worse = "score" in f and k in base_scores and f["score"] < base_scores[k] - 0.2  # same text, fainter now
-            (old if same_page or k in like_english or k in base_counts and f.get("count", 1) <= base_counts[k] and not worse else new).append((p, f))
+            # inherited from the English page, unless this translation's own base copy had it fainter or fewer
+            inherits = k in like_english and not worse and not (k in base_counts and f.get("count", 1) > base_counts[k])
+            (old if same_page or inherits or k in base_counts and f.get("count", 1) <= base_counts[k] and not worse else new).append((p, f))
     shots = args.shots_url.rstrip("/") + "/" if args.shots_url else ""
     L = ["## Ship gate", ""]
     if errors:
@@ -813,12 +816,15 @@ def cmd_selftest(args):
     cmd_diff(argparse.Namespace(head=str(d / "head"), base=str(d / "base"), shots_url=""))
     said = (d / "head" / "summary.md").read_text(encoding="utf-8")
     translated = "**2 new problem(s)**" in said
-    # occurrences count, not rows; and the same text fainter than on the English page is new
+    # occurrences count, not rows; a row fainter than on the translation's own base is new, while a lower score
+    # than the English page's (different runs sampled) is not
     eng = [{"viewport": "phone", "check": "tap", "target": "Tests", "detail": "d", "count": 2},
-           {"viewport": "phone", "check": "contrast", "target": "x", "detail": "d", "score": 4.5}]
+           {"viewport": "phone", "check": "contrast", "target": "x", "detail": "d", "score": 4.5, "count": 9},
+           {"viewport": "desktop", "check": "contrast", "target": "y", "detail": "d", "score": 2.5}]
     tr = [{"viewport": "phone", "check": "tap", "target": "Tests", "detail": "d", "count": 3},
-          {"viewport": "phone", "check": "contrast", "target": "x", "detail": "d", "score": 3.0}]
-    for name, pages in (("base", {"README": {"findings": eng}, "README.es": {"findings": []}}),
+          {"viewport": "phone", "check": "contrast", "target": "x", "detail": "d", "score": 3.0},
+          {"viewport": "desktop", "check": "contrast", "target": "y", "detail": "d", "score": 1.1}]
+    for name, pages in (("base", {"README": {"findings": eng}, "README.es": {"findings": [{**tr[1], "score": 4.0}]}}),
                         ("head", {"README": {"findings": eng}, "README.es": {"findings": tr}})):
         (d / name / "findings.json").write_text(json.dumps({"pages": pages}), encoding="utf-8")
     cmd_diff(argparse.Namespace(head=str(d / "head"), base=str(d / "base"), shots_url=""))
