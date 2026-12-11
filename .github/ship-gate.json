@@ -1,69 +1,69 @@
 {
- "_why": "Pages the ship gate looks at on every pull request that touches them (.github/workflows/ship-gate.yml). To allow a known problem, add {\"page\", \"check\", \"match\", \"why\"} to ignore; the why shows in the summary.",
- "pages": [
-  {
-   "name": "README",
-   "markdown": "README.md"
+  "_why": "Pages the ship gate looks at on every pull request that touches them (.github/workflows/ship-gate.yml). To allow a known problem, add {\"page\", \"check\", \"match\", \"why\"} to ignore; the why shows in the summary.",
+  "pages": [
+    {
+      "name": "README",
+      "markdown": "README.md"
+    },
+    {
+      "name": "playground",
+      "html": "docs/index.html"
+    },
+    {
+      "name": "sing",
+      "html": "docs/sing.html"
+    },
+    {
+      "name": "README.es",
+      "markdown": "docs/i18n/README.es.md"
+    },
+    {
+      "name": "README.pt-BR",
+      "markdown": "docs/i18n/README.pt-BR.md"
+    },
+    {
+      "name": "README.zh-CN",
+      "markdown": "docs/i18n/README.zh-CN.md"
+    },
+    {
+      "name": "README.vi",
+      "markdown": "docs/i18n/README.vi.md"
+    },
+    {
+      "name": "README.ja",
+      "markdown": "docs/i18n/README.ja.md"
+    },
+    {
+      "name": "README.ko",
+      "markdown": "docs/i18n/README.ko.md"
+    }
+  ],
+  "min_tap": {
+    "phone": 44,
+    "desktop": 24
   },
-  {
-   "name": "playground",
-   "html": "docs/index.html"
-  },
-  {
-   "name": "sing",
-   "html": "docs/sing.html"
-  },
-  {
-   "name": "README.es",
-   "markdown": "docs/i18n/README.es.md"
-  },
-  {
-   "name": "README.pt-BR",
-   "markdown": "docs/i18n/README.pt-BR.md"
-  },
-  {
-   "name": "README.zh-CN",
-   "markdown": "docs/i18n/README.zh-CN.md"
-  },
-  {
-   "name": "README.vi",
-   "markdown": "docs/i18n/README.vi.md"
-  },
-  {
-   "name": "README.ja",
-   "markdown": "docs/i18n/README.ja.md"
-  },
-  {
-   "name": "README.ko",
-   "markdown": "docs/i18n/README.ko.md"
-  }
- ],
- "min_tap": {
-  "phone": 44,
-  "desktop": 24
- },
- "crowd_words": 70,
- "min_font_px": 12,
- "min_image_text_px": 9,
- "ignore": [
-  {
-   "page": "README",
-   "check": "contrast",
-   "match": "playground-phone.gif",
-   "why": "OCR misreads text on the steel texture. The real colors are the playground's own: dim labels #7fb39b on the #0d241b panel = 6.9:1, keys and code brighter still; the desktop playground.gif gets the same false read on main."
-  },
-  {
-   "page": "README",
-   "check": "contrast",
-   "match": "hero-phone.gif",
-   "why": "OCR misreads glowing text on the grid. The words it names are the caption: #78b298 at 7.1:1 and the mint #82f6c0 at 13:1 on the darkest ground. The dim labels went from 3.6:1 to 5.4:1 in this PR (FAINT in media/recorder/steps_gif.py). The desktop hero.gif gets the same false read on main."
-  },
-  {
-   "page": "README.zh-CN",
-   "check": "contrast",
-   "match": "contrast 1.1:1",
-   "why": "A false read on code tokens: the gate's page styles code as #1f2328 on #f6f8fa (about 15:1), the same block as the English README, which tests/run.js keeps byte-identical. The Chinese text wraps the phone page differently, so the background sampler lands on neighboring glyphs. PF PR 188, 12-11."
-  }
- ],
- "_why_min_image_text_px": "9 px is the OCR line height of 12 px text (measured 12-11: 12 px text reads 9 to 11.5). The old 7 let 9 px text through. CH 12-11: no one should have to squint."
+  "crowd_words": 70,
+  "min_font_px": 12,
+  "min_image_text_px": 9,
+  "ignore": [
+    {
+      "page": "README",
+      "check": "contrast",
+      "match": "playground-phone.gif",
+      "why": "OCR misreads text on the steel texture. The real colors are the playground's own: dim labels #7fb39b on the #0d241b panel = 6.9:1, keys and code brighter still; the desktop playground.gif gets the same false read on main."
+    },
+    {
+      "page": "README",
+      "check": "contrast",
+      "match": "hero-phone.gif",
+      "why": "OCR misreads glowing text on the grid. The words it names are the caption: #78b298 at 7.1:1 and the mint #82f6c0 at 13:1 on the darkest ground. The dim labels went from 3.6:1 to 5.4:1 in this PR (FAINT in media/recorder/steps_gif.py). The desktop hero.gif gets the same false read on main."
+    },
+    {
+      "page": "README.zh-CN",
+      "check": "contrast",
+      "match": "contrast 1.1:1",
+      "why": "A false read on code tokens: the gate's page styles code as #1f2328 on #f6f8fa (about 15:1), the same block as the English README, which tests/run.js keeps byte-identical. The Chinese text wraps the phone page differently, so the background sampler lands on neighboring glyphs. PF PR 188, 12-11."
+    }
+  ],
+  "_why_min_image_text_px": "9 px is the OCR line height of 12 px text (measured 12-11: 12 px text reads 9 to 11.5). The old 7 let 9 px text through. CH 12-11: no one should have to squint."
 }
