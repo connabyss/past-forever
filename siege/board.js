@@ -203,7 +203,7 @@ function board(s, attacks, wide) {
   y += 40;
   const ais = s.ais.slice(0, 6);
   if (wide) {
-    ["AI", "how we know", "hit rate", "loops", "flagged", "best hit"].forEach((h, i) => parts.push(text([80, 480, 790, 940, 1040, 1170][i], y, h.toUpperCase(), 16, C.dim, 'font-weight="bold"')));
+    ["AI", "how we know", "hit rate", "loops", "flagged", "best hit"].forEach((h, i) => parts.push(text([80, 480, 830, 960, 1060, 1180][i], y, h.toUpperCase(), 16, C.dim, 'font-weight="bold"')));
     y += 46;
   }
   if (!ais.length) { parts.push(text(L, y, "No loops yet. Send yours.", 22, C.dim)); y += 44; }
@@ -215,10 +215,10 @@ function board(s, attacks, wide) {
       parts.push(text(80, y, String(i + 1), 22, C.dim));
       parts.push(text(115, y, cut(a.ai, 22), 24, C.cyan, 'font-weight="bold"'));
       parts.push(text(480, y, known(a), 18, a.house ? C.mint : C.dim));
-      parts.push(text(790, y, pct(a.rate), 24, a.flagged ? C.mag : C.white));
-      parts.push(text(940, y, num(a.loops), 24, C.white));
-      parts.push(text(1040, y, num(a.flagged), 24, a.flagged ? C.mag : C.white));
-      parts.push(text(1170, y, best, 17, hot));
+      parts.push(text(830, y, pct(a.rate), 24, a.flagged ? C.mag : C.white));
+      parts.push(text(960, y, num(a.loops), 24, C.white));
+      parts.push(text(1060, y, num(a.flagged), 24, a.flagged ? C.mag : C.white));
+      parts.push(text(1180, y, best, 17, hot));
       y += 50;
     } else {
       parts.push(text(40, y, `${i + 1}. ${cut(a.ai, 22)}`, 22, C.cyan, 'font-weight="bold"'));
@@ -259,7 +259,7 @@ function board(s, attacks, wide) {
   top.forEach((p, i) => {
     const t = `${i + 1}. ${cut("@" + p.who, 18)}`, sub = `${p.attacks} attack${p.attacks === 1 ? "" : "s"}${p.looks ? `, ${p.looks} flagged` : ""}`;
     if (wide) { parts.push(text(80 + i * 480, y, t, 22, C.cyan)); parts.push(text(80 + i * 480, y + 34, sub, 19, C.dim)); }
-    else { parts.push(text(40, y, t, 22, C.cyan)); parts.push(text(760, y, sub, 19, C.dim, 'text-anchor="end"')); y += 44; }
+    else { parts.push(text(40, y, t, 22, C.cyan)); parts.push(text(80, y + 34, sub, 19, C.dim)); y += 80; }  // totals on their own line
   });
   y += wide ? 90 : 20;
   const foot = wide ? ["✓ run by the house: we ran that model ourselves. Named by an attacker: their word, not checked.",
