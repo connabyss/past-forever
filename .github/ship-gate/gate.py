@@ -618,6 +618,31 @@ def key(page, f):
     return f'{page}|{f["viewport"]}|{f["check"]}|{f["target"]}'
 
 
+def inherited(head):
+    """A translated README (page "README.<lang>") has the English README's layout: the same badges, code blocks and
+    pictures, with the words in another language. So the problems the English page already has (ignored ones too)
+    are older problems on the translation, up to as many of each kind (size + check) as the English page shows.
+    Anything past that, or a kind the English page doesn't have, is still new. (PF PR 188, 12-11: full translations
+    showed the English page's known badge, code and picture rows as 118 "new" problems.)"""
+    english = (head["pages"].get("README") or {}).get("findings") or []
+    out = {}
+    for p, e in head["pages"].items():
+        if not p.startswith("README."):
+            continue
+        budget = {}
+        for f in english:
+            budget[(f["viewport"], f["check"])] = budget.get((f["viewport"], f["check"]), 0) + 1
+        same = {(f["viewport"], f["check"], f["target"]) for f in english}
+        mine = [f for f in e["findings"] if not f.get("ignored")]
+        # the exact same row first (a badge, a code token, a picture), then the rest of the kind's budget
+        for f in sorted(mine, key=lambda f: (f["viewport"], f["check"], f["target"]) not in same):
+            k = (f["viewport"], f["check"])
+            if budget.get(k, 0) > 0 and f["check"] != "unchecked":
+                budget[k] -= 1
+                out[key(p, f)] = True
+    return out
+
+
 def cmd_diff(args):
     head = json.loads((Path(args.head) / "findings.json").read_text(encoding="utf-8"))
     base_counts, base_prints, base_scores = {}, {}, {}
@@ -631,6 +656,7 @@ def cmd_diff(args):
     # a base page that couldn't be checked gives nothing to compare with: its problems count as older, and we say so
     base_broken = [p for p, e in base_pages.items() if e.get("error")]
     new, old, skipped, errors = [], [], [], []
+    like_english = inherited(head)
     for p, e in head["pages"].items():
         if e.get("skipped"):
             was = base_pages.get(p)
@@ -651,7 +677,7 @@ def cmd_diff(args):
             # this pull request didn't change can't have new problems (live content just wobbles run to run)
             same_page = bool(e.get("fingerprint")) and base_prints.get(p) == e.get("fingerprint") or p in base_broken
             worse = "score" in f and k in base_scores and f["score"] < base_scores[k] - 0.2  # same text, fainter now
-            (old if same_page or k in base_counts and f.get("count", 1) <= base_counts[k] and not worse else new).append((p, f))
+            (old if same_page or k in like_english or k in base_counts and f.get("count", 1) <= base_counts[k] and not worse else new).append((p, f))
     shots = args.shots_url.rstrip("/") + "/" if args.shots_url else ""
     L = ["## Ship gate", ""]
     if errors:
@@ -775,6 +801,17 @@ def cmd_selftest(args):
     ok &= broke
     print(f"{'ok  ' if calm else 'FAIL'} a page the pull request didn't change has no new problems")
     ok &= calm
+    eng = [{"viewport": "phone", "check": "tap", "target": t, "detail": "d"} for t in ("Tests", "The sign")]
+    tr = [{"viewport": "phone", "check": "tap", "target": t, "detail": "d"} for t in ("Tests", "El letrero", "one more")] \
+        + [{"viewport": "desktop", "check": "crowded", "target": "x", "detail": "d"}]
+    for name, pages in (("base", {"README": {"findings": eng}, "README.es": {"findings": []}}),
+                        ("head", {"README": {"findings": eng}, "README.es": {"findings": tr}})):
+        (d / name / "findings.json").write_text(json.dumps({"pages": pages}), encoding="utf-8")
+    cmd_diff(argparse.Namespace(head=str(d / "head"), base=str(d / "base"), shots_url=""))
+    said = (d / "head" / "summary.md").read_text(encoding="utf-8")
+    translated = "**2 new problem(s)**" in said
+    print(f"{'ok  ' if translated else 'FAIL'} a translated README inherits the English page's known problems, no more")
+    ok &= translated
     fx = Path(__file__).parent / "fixtures"
     touched = Path(tempfile.mkdtemp(prefix="gate-fp-"))
     shutil.copytree(fx, touched, dirs_exist_ok=True)
