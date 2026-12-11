@@ -625,20 +625,23 @@ def inherited(head):
     Anything past that, or a kind the English page doesn't have, is still new. (PF PR 188, 12-11: full translations
     showed the English page's known badge, code and picture rows as 118 "new" problems.)"""
     english = (head["pages"].get("README") or {}).get("findings") or []
+    scores = {(f["viewport"], f["check"], f["target"]): f["score"] for f in english if "score" in f}
     out = {}
     for p, e in head["pages"].items():
         if not p.startswith("README."):
             continue
-        budget = {}
+        budget = {}  # counted in occurrences ("x (and 5 more like it)" is 6), not in rows
         for f in english:
-            budget[(f["viewport"], f["check"])] = budget.get((f["viewport"], f["check"]), 0) + 1
-        same = {(f["viewport"], f["check"], f["target"]) for f in english}
+            k = (f["viewport"], f["check"])
+            budget[k] = budget.get(k, 0) + f.get("count", 1)
         mine = [f for f in e["findings"] if not f.get("ignored")]
         # the exact same row first (a badge, a code token, a picture), then the rest of the kind's budget
-        for f in sorted(mine, key=lambda f: (f["viewport"], f["check"], f["target"]) not in same):
-            k = (f["viewport"], f["check"])
-            if budget.get(k, 0) > 0 and f["check"] != "unchecked":
-                budget[k] -= 1
+        for f in sorted(mine, key=lambda f: (f["viewport"], f["check"], f["target"]) not in scores
+                        and (f["viewport"], f["check"], f["target"]) not in {(g["viewport"], g["check"], g["target"]) for g in english}):
+            k, n = (f["viewport"], f["check"]), f.get("count", 1)
+            fainter = "score" in f and scores.get(k + (f["target"],), 99) - 0.2 > f["score"]
+            if budget.get(k, 0) >= n and f["check"] != "unchecked" and not fainter:
+                budget[k] -= n
                 out[key(p, f)] = True
     return out
 
@@ -810,6 +813,16 @@ def cmd_selftest(args):
     cmd_diff(argparse.Namespace(head=str(d / "head"), base=str(d / "base"), shots_url=""))
     said = (d / "head" / "summary.md").read_text(encoding="utf-8")
     translated = "**2 new problem(s)**" in said
+    # occurrences count, not rows; and the same text fainter than on the English page is new
+    eng = [{"viewport": "phone", "check": "tap", "target": "Tests", "detail": "d", "count": 2},
+           {"viewport": "phone", "check": "contrast", "target": "x", "detail": "d", "score": 4.5}]
+    tr = [{"viewport": "phone", "check": "tap", "target": "Tests", "detail": "d", "count": 3},
+          {"viewport": "phone", "check": "contrast", "target": "x", "detail": "d", "score": 3.0}]
+    for name, pages in (("base", {"README": {"findings": eng}, "README.es": {"findings": []}}),
+                        ("head", {"README": {"findings": eng}, "README.es": {"findings": tr}})):
+        (d / name / "findings.json").write_text(json.dumps({"pages": pages}), encoding="utf-8")
+    cmd_diff(argparse.Namespace(head=str(d / "head"), base=str(d / "base"), shots_url=""))
+    translated &= "**2 new problem(s)**" in (d / "head" / "summary.md").read_text(encoding="utf-8")
     print(f"{'ok  ' if translated else 'FAIL'} a translated README inherits the English page's known problems, no more")
     ok &= translated
     fx = Path(__file__).parent / "fixtures"
