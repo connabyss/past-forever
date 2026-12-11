@@ -154,11 +154,7 @@ def test_a_hand_started_run_takes_the_old_quote_out_of_past_thank_yous():
 
 
 if __name__ == "__main__":
-    test_a_hand_started_run_takes_the_old_quote_out_of_past_thank_yous()
-    test_first_issue_hello_asks_once()
-    test_only_fresh_merges_are_thanked()
-    test_a_coderabbit_review_skips_the_first_pr_hello()
-    test_the_hello_promises_no_reply_it_cannot_keep()
-    test_our_own_pull_requests_do_not_wake_the_sweep()
-    test_the_thank_you_says_what_landed_from_the_title_never_the_description()
-    print("welcome check: ok")
+    tests = [f for name, f in sorted(globals().items()) if name.startswith("test_") and callable(f)]
+    for t in tests:
+        t()
+    print(f"welcome check: ok, {len(tests)} checks")
