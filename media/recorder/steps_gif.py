@@ -17,7 +17,7 @@ FONTS = MEDIA / "fonts"
 S = 2  # drawn at twice the size, then shrunk, for smooth edges
 
 BASE, GRID = np.array([12, 44, 31], np.float32), np.array([62, 124, 100], np.float32)
-MINT, HI, CODE, DIM, FAINT = (196, 238, 214), (236, 255, 244), (150, 214, 184), (120, 178, 152), (82, 128, 108)
+MINT, HI, CODE, DIM, FAINT = (196, 238, 214), (236, 255, 244), (150, 214, 184), (120, 178, 152), (106, 162, 138)  # FAINT: 5.4:1 on the brightest ground, AA
 CYAN, MAG = (40, 214, 226), (222, 40, 120)
 LIT = (130, 246, 192)  # a frozen digit: the wheels' glowing mint
 
