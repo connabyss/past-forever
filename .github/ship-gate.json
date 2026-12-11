@@ -45,6 +45,13 @@
   "crowd_words": 70,
   "min_font_px": 12,
   "min_image_text_px": 9,
-  "ignore": [],
+  "ignore": [
+    {
+      "page": "README",
+      "check": "contrast",
+      "match": "playground-phone.gif",
+      "why": "OCR misreads text on the steel texture. The real colors are the playground's own: dim labels #7fb39b on the #0d241b panel = 6.9:1, keys and code brighter still; the desktop playground.gif gets the same false read on main."
+    }
+  ],
   "_why_min_image_text_px": "9 px is the OCR line height of 12 px text (measured 12-11: 12 px text reads 9 to 11.5). The old 7 let 9 px text through. CH 12-11: no one should have to squint."
 }
