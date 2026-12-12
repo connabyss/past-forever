@@ -53,6 +53,7 @@ jobs:
           gh label create fuzz --repo "$REPO" --color d93f0b --description "Found by the weekly fuzz run" 2>/dev/null || true
           if [ "$(gh issue list --repo "$REPO" --label fuzz --state open --json number --jq length)" != "0" ]; then
             echo "a fuzz issue is already open: not opening another"; exit 0; fi
-          { echo "The weekly fuzz run found something (seed $SEED). Run: $RUN"; echo; echo '```'; tail -90 summary.log; echo '```'; echo;
+          { echo "**Who this is for:** the maintainer. A robot found this and can't fix it by itself."; echo
+            echo "The weekly fuzz run found something (seed $SEED). Run: $RUN"; echo; echo '```'; tail -90 summary.log; echo '```'; echo;
             echo "Rerun locally: \`node tests/fuzz.js 600 $SEED\`, \`node tests/props.js 5000 $SEED\`, \`REFEREE_SEED=$SEED node tests/referee.js 3000\`, \`node tests/certify_gen.js 300 $SEED | python3 tests/certify.py\`"; } > body.md
           gh issue create --repo "$REPO" --label fuzz --title "fuzz: weekly run found a problem (seed $SEED)" --body-file body.md
