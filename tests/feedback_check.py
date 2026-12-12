@@ -8,6 +8,7 @@ spec = importlib.util.spec_from_file_location(
     "feedback_followup", Path(__file__).resolve().parent.parent / ".github" / "feedback_followup.py")
 ff = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ff)
+os.environ.pop("ROBOTS_QUIET", None)  # the reminder tests expect an unmuted robot; the mute test sets it itself
 
 BODY = ("Intro.\n\n**Who I'm asking.** Anyone is welcome. Pinging @alice, @bob-2 and @connabyss, "
         "plus @alice again.\n\nLonger write-ups welcome, mail me@example.com or @carol.")
@@ -80,15 +81,11 @@ def test_main_reacts_even_when_someone_else_already_put_eyes_on_a_report():
 
 
 def test_muted_robots_send_no_feedback_reminder():
-    old = os.environ.get("ROBOTS_QUIET")
     os.environ["ROBOTS_QUIET"] = "true"
     try:
         assert ff.reminder(ISSUE, [c("Alice")], LATER) is None
     finally:
-        if old is None:
-            os.environ.pop("ROBOTS_QUIET", None)
-        else:
-            os.environ["ROBOTS_QUIET"] = old
+        os.environ.pop("ROBOTS_QUIET", None)
 
 
 if __name__ == "__main__":
