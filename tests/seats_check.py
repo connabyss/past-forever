@@ -314,6 +314,22 @@ def test_smoke_survives_a_console_that_cant_print_its_log():
         assert "log" in json.loads(out.read_text(encoding="utf-8")), "the result must be written"
 
 
+def test_muted_robots_send_no_next_issue_note():
+    # CH 12-12 "ok mute": robots say nothing to outside contributors while ROBOTS_QUIET is "true"
+    import os
+    os.environ["ROBOTS_QUIET"] = "true"
+    try:
+        assert run_nudge_everywhere({}) == []
+    finally:
+        os.environ.pop("ROBOTS_QUIET", None)
+
+
+def test_no_next_issue_note_after_a_maintainer_wrote_to_them_after_the_merge():
+    said = {("connabyss/trawl", 49): [{"user": {"login": "connabyss", "type": "User"}, "author_association": "OWNER",
+                                        "created_at": "2026-11-29T00:00:00Z", "body": "Thanks! Want another one?"}]}
+    assert run_nudge_everywhere(said) == []
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

@@ -154,6 +154,32 @@ def test_an_older_pull_request_a_maintainer_assigned_them_for_counts_while_it_mo
     assert what([idle], 20) == "nudge"  # nothing since the claim: the normal rules
 
 
+
+def test_a_maintainers_word_restarts_the_robots_clock():
+    # 12-12 rule for every robot: no robot talks over a person. A maintainer wrote on day 6, so no nudge on day 8
+    said = {"event": "commented", "actor": {"login": "connabyss", "type": "User"}, "author_association": "OWNER",
+            "body": "How's it going? Happy to help", "created_at": "2026-12-06T00:00:00Z"}
+    assert what([said], 8) is None
+    assert what([said], 14) == "nudge"
+    bot = {**said, "actor": {"login": "github-actions[bot]", "type": "Bot"}, "author_association": "NONE"}
+    assert what([bot], 8) == "nudge"
+
+
+def test_muted_robots_only_say_what_they_would_do():
+    import os
+    acted, saved = [], (sc.check, dict(os.environ))
+    os.environ.update(ROBOTS_QUIET="true", GITHUB_REPOSITORY="x/y")
+    os.environ.pop("STARTER_SHELF_OFF", None)
+    sc.check = lambda repo, now, dry: acted.append(dry) or []
+    try:
+        sc.main()
+    finally:
+        sc.check = saved[0]
+        os.environ.clear()
+        os.environ.update(saved[1])
+    assert acted == [True]
+
+
 if __name__ == "__main__":
     import inspect
     for name, fn in list(globals().items()):
