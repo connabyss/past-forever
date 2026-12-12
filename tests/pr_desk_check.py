@@ -386,6 +386,16 @@ def test_the_workflow_never_runs_pull_request_code():
     assert "ref:" not in job and "persist-credentials: false" in job and "pr_desk.py" in job
 
 
+def test_no_taken_note_when_a_maintainer_already_gave_them_the_issue():
+    # 12-12, bite issue 87: check-in assigned and welcomed a contributor, then their pull request got a robot
+    # "Taken: ... is fixing this" on top: noise aimed at someone already greeted
+    issue = starter()
+    issue["assignees"] = [{"login": "amy"}]
+    gh = FakeGH([pr()], {31: issue})
+    desk.sweep(gh, "connabyss", NOW)
+    assert gh.said.get(31, []) == [] and issue["assignees"] == [{"login": "amy"}]
+
+
 if __name__ == "__main__":
     tests = [f for name, f in sorted(globals().items()) if name.startswith("test_") and callable(f)]
     for t in tests:
