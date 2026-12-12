@@ -2729,10 +2729,12 @@ function placeAnswers() {
 }
 // the empty machine beside the card: blank wheels and dark lamps until something runs there
 function syncIdle() { const a = $('answers'); $('idle').hidden = !a.hidden && a.parentNode === $('deck'); }
-function idleReset(note) {
+function idleReset(note, waiting = true) {
   const w = el('span', 'wheels'); $('iwheels').replaceChildren(w);
   // dim question marks, not a blank strip: it reads as "waiting for your guess", not as a part that failed to load
-  for (let i = 0; i < 12; i++) w.appendChild(el('span', 'w blank', '?'));
+  // after a reveal with no number (never settles) the wheels go blank: the lamp says the answer, and "?" would read
+  // as still waiting for a guess
+  for (let i = 0; i < 12; i++) w.appendChild(el('span', 'w blank', waiting ? '?' : '\u00a0'));
   lampsInto($('ilamps'), new Set()); $('inote').textContent = note; $('inote').hidden = !note;
 }
 // the three lamps, lit for each kind of ending the answers show
@@ -3124,7 +3126,7 @@ function dailyShow(n, guess) {
   why.textContent = l && l.why ? l.why : ''; $('dout').replaceChildren(rv, why);
   // the machine beside the card shows the same answer on its wheels and lamps
   // (an ending with no number, like never settles, leaves the wheels blank and lets the lamp say it)
-  idleReset(end ? '' : 'It stopped: ' + (r.error || 'no answer')); const wh = l && wheelsFor(l.text); if (wh) $('iwheels').replaceChildren(wh);
+  idleReset(end ? '' : 'It stopped: ' + (r.error || 'no answer'), false); const wh = l && wheelsFor(l.text); if (wh) $('iwheels').replaceChildren(wh);
   lampsInto($('ilamps'), new Set(l && lampOf(l.text) ? [lampOf(l.text)] : []));
   [...$('dguess').children].forEach((x, k) => { x.disabled = true; if (ENDS[k][0] === end) x.classList.add('right'); else if (ENDS[k][0] === guess) x.classList.add('picked'); });
   const [w, m] = dailyStats(); $('dscore').textContent = 'Right so far: ' + w + ' of ' + m + (m === 1 ? ' day.' : ' days.') + ' A new loop comes tomorrow.'; $('dscore').hidden = false;

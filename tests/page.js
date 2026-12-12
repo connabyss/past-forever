@@ -12,6 +12,8 @@ const {chromium,devices}=require('playwright');const fs=require('fs');
  checks++;if(await p.locator('#idle .lamp.on').count()||(await p.locator('#idle .lamp').count())!==3){fails++;console.log('FAIL blank machine has three dark lamps');}
  // robot-room 3: the waiting strip shows dim question marks, not a blank strip that reads as "failed to load"
  checks++;if((await p.locator('#idle .w.blank').allTextContents()).join('')!=='????????????'){fails++;console.log('FAIL waiting strip shows question marks');}
+ // ...and once an answer is shown with no number (never settles), the wheels go blank, not back to "waiting"
+ checks++;{const after=await p.evaluate(()=>{idleReset('',false);const t=[...document.querySelectorAll('#idle .w.blank')].map(x=>x.textContent).join('');idleReset('Guess first. The answer comes up here.');return t;});if(after!=='\u00a0'.repeat(12)){fails++;console.log('FAIL revealed answer leaves no question marks');}}
  // robot-room 4: the sing page says full sentences next to play, and its roll carries a key
  checks++;{const sg=fs.readFileSync(__dirname+'/../docs/sing.html','utf8');if(!sg.includes('Takes a minute. Turn your sound on.')||sg.includes('one minute, turn the sound on')||!sg.includes("fillText('digit'")){fails++;console.log('FAIL sing page sentences and roll key');}}
  await p.click('#ownb');await p.waitForTimeout(400);
