@@ -66,6 +66,8 @@ jobs:
         run: python3 tests/findability_check.py
       - name: the org chart robots (README smoke, next-issue nudge, first-response clock) on made-up data (no network)
         run: python3 tests/seats_check.py
+      - name: every robot opens its issues one way (no repeats, at most 2 waiting starter issues, says who it's for)
+        run: python3 tests/file_issue_check.py
       - name: the Welcome Keeper rebuilds the pinned Discussions right and takes stale links out (no network)
         run: python3 tests/welcome_keeper_check.py
   second-opinion:
