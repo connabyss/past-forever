@@ -29,7 +29,7 @@ const Forever = require('../forever.js');
     check(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), width + ': sideways scroll');
     const foot = await p.textContent('#foot');
     check(foot.includes('…' + want.slice(-12)) && foot.includes('360 digits'), width + ': the page says which digits it worked out: ' + foot);
-    check(await p.textContent('#m') === 'one minute, turn the sound on', width + ': resting caption');
+    check(await p.textContent('#m') === 'Takes a minute. Turn your sound on.', width + ': resting caption');
     await p.close();
   }
   // the page plays exactly the engine's digits, and the caption names the digit on the bar
@@ -62,7 +62,7 @@ const Forever = require('../forever.js');
   const playing = await p.evaluate(() => [...document.querySelectorAll('audio')].length === 0);
   check(playing, 'no stray audio elements in the page');
   await p.click('#b'); await p.waitForTimeout(200);
-  check(await p.textContent('#b') === 'play' && await p.textContent('#m') === 'one minute, turn the sound on', 'stop puts it back to rest');
+  check(await p.textContent('#b') === 'play' && await p.textContent('#m') === 'Takes a minute. Turn your sound on.', 'stop puts it back to rest');
   // the playground links to it
   const idx = require('fs').readFileSync(path.join(__dirname, '..', 'docs', 'index.html'), 'utf8');
   check(idx.includes('href="sing.html"'), 'the playground links to the singing roll');
