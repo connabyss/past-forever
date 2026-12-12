@@ -41,7 +41,7 @@ canvas{position:absolute;left:0;top:0;width:100%;height:296px;filter:drop-shadow
 forever: x = 3 ^ x
 sing 360 digits of x</pre>
 <p>Each hole punched in the roll is one digit, and the last digit plays first. A hole&#39;s column is its digit, 0 on the left to 9 on the right, so further right is a higher note.</p>
-<div class="row"><button class="btn" id="b" type="button">play</button><span class="meta" id="m" aria-live="polite">one minute, turn the sound on</span></div>
+<div class="row"><button class="btn" id="b" type="button">play</button><span class="meta" id="m" aria-live="polite">Takes a minute. Turn your sound on.</span></div>
 <div class="machine"><div class="stub l"></div><div class="stub r"></div>
 <div class="win"><div class="bar" id="bar"></div><canvas id="c" aria-label="A paper piano roll with one punched hole per digit"></canvas><div class="lift"></div></div></div>
 <p class="foot" id="foot"></p>
@@ -2505,11 +2505,21 @@ function draw(n) {                               // note n (can be a fraction) s
   cx.globalCompositeOperation = 'destination-out'; cx.fillStyle = '#000';
   for (const p of paths) cx.fill(p);
   cx.restore();
+  // a small key pinned to the top of the roll, so the numbers and the columns say what they are (robot-room 4)
+  if (top < 4 * u) {
+    cx.fillStyle = 'rgba(200,228,214,.94)'; cx.fillRect(0, 0, w, 19 * u);
+    cx.fillStyle = 'rgba(11,42,31,.85)'; cx.font = '600 ' + 10.5 * u + 'px "JetBrains Mono", ui-monospace, monospace';
+    cx.textBaseline = 'middle'; cx.textAlign = 'start'; cx.fillText('digit', 3 * u, 10 * u);
+    cx.fillRect(37 * u, 3 * u, Math.max(1, 0.8 * u), 14 * u);  // a thin rule: the digit column | the hole columns
+    cx.textAlign = 'center'; cx.fillText('0', LU * u, 10 * u); cx.fillText('9', RU * u, 10 * u);
+    cx.fillText('low note  \u2192  high note', ((LU + RU) / 2) * u, 10 * u);
+    cx.textAlign = 'start';
+  }
 }
 function say(i) { const v = (i + 1) % 100, s = ['th', 'st', 'nd', 'rd']; return 'the ' + (i + 1) + (s[(v - 20) % 10] || s[v] || s[0]) + ' digit from the end is a ' + D[i]; }
 const b = $('b'), m = $('m');
 let audio = null, url = null, start = 0, raf = 0;
-function rest() { cancelAnimationFrame(raf); raf = 0; b.textContent = 'play'; m.textContent = 'one minute, turn the sound on'; draw(-0.5); }
+function rest() { cancelAnimationFrame(raf); raf = 0; b.textContent = 'play'; m.textContent = 'Takes a minute. Turn your sound on.'; draw(-0.5); }
 function frame(now) {
   if (!audio) return;
   let t = (now - start) / 1000;
