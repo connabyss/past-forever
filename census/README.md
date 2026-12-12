@@ -1,6 +1,6 @@
 # The Past Forever Census
 
-Some loops run forever and still have an answer. The census runs every small loop of 15 shapes (squares, cubes, towers, fractions and more) through Past Forever
+Some loops run forever and still have an answer. The census runs every small loop of 15 kinds (squares, cubes, towers, fractions and more) through Past Forever
 and checks each answer again in plain Python. The ones that stump Past Forever are the point: come teach it.
 
 <p align="center"><a href="https://github.com/connabyss/past-forever/blob/census/HOLDOUTS.md"><picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/connabyss/past-forever/census/census-phone.svg"><img src="https://raw.githubusercontent.com/connabyss/past-forever/census/census.svg" width="800" alt="The census board: a black sun with the number of loops that stump Past Forever, how many it solved, a bar for each shape, a few of the stumpers with their answers, and the latest knockouts. Click for the full list of loops that stump it."></picture></a></p>
